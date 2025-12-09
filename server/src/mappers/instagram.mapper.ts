@@ -1,7 +1,12 @@
-import { PostDTO } from '../../types/dtos';
+/**
+ * Instagram Mapper
+ * Transforms raw Instagram API data to unified PostDTO
+ */
+
+import { PostDTO } from '../types/dtos';
 
 export const instagramMapper = {
-    
+
     toDTO: (raw: any): PostDTO => {
         return {
             id: raw.id,

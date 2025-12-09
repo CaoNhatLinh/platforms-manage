@@ -85,8 +85,8 @@ export class MediaHandler {
         isReel?: boolean
     ): Promise<UploadResult> {
         if (isReel || mediaType === 'video') {
-            // Use reel/video upload
-            const result = await metaService.facebook.publishFacebookReel(
+            // Use reel/video upload - publishFromUrl is in reelsService
+            const result = await metaService.facebook.publishFromUrl(
                 pageId,
                 mediaUrl,
                 '', // caption

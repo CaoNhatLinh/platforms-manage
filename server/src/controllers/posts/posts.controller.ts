@@ -2,7 +2,7 @@ import { Response } from 'express';
 import { AuthenticatedRequest } from '../../types';
 import { postProcessor } from '../../services/platforms/publisher.service';
 import { ERROR_MESSAGES, HTTP_STATUS } from '../../constants';
-import { postMapper } from '../../services/mappers/post.mapper';
+import { postMapper } from '../../mappers/post.mapper';
 import { PaginatedResponse } from '../../types/dtos';
 import { socialAccountsService } from '../../services/socialAccounts.service';
 import { postsAggregatorService } from '../../services/platforms/postsAggregator.service';

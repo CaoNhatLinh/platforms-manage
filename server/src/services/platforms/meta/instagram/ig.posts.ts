@@ -8,6 +8,7 @@ import { BASE_URL, waitForContainer, getIgUserIdFromPage, isLikelyIgUserId } fro
 import { instagramMediaService } from './ig.media';
 import { handleMetaError } from '../common/meta.error';
 import { RawPost } from '../../postsAggregator.service';
+import { isVideoUrl } from '../../../../utils/media.utils';
 
 export const instagramPostsService = {
     /**
@@ -127,14 +128,6 @@ export const instagramPostsService = {
     },
 
     /**
-     * Publish carousel (stub - chưa implement)
-     */
-    publishInstagramCarousel: async (pageId: string, mediaItems: any[], caption: string, accessToken: string) => {
-        // TODO: Implement carousel
-        return null;
-    },
-
-    /**
      * Unified publish function cho Instagram posts
      */
     publishInstagramPost: async (pageId: string, message: string, mediaUrls: string[], accessToken: string) => {
@@ -144,8 +137,7 @@ export const instagramPostsService = {
             }
 
             const getMediaType = (url: string) => {
-                const isVideo = url.match(/\.(mp4|mov|avi|mkv|webm)$/i) || url.includes('/video/') || url.includes('resource_type=video');
-                return isVideo ? 'VIDEO' : 'IMAGE';
+                return isVideoUrl(url) ? 'VIDEO' : 'IMAGE';
             };
 
             const skipPageLookup = isLikelyIgUserId(pageId);

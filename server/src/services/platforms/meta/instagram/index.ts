@@ -18,7 +18,6 @@ export const instagramService = {
     fetchInstagramPosts: instagramPostsService.fetchInstagramPosts,
     getInstagramPost: instagramPostsService.getInstagramPost,
     publishToInstagram: instagramPostsService.publishToInstagram,
-    publishInstagramCarousel: instagramPostsService.publishInstagramCarousel,
     publishInstagramPost: instagramPostsService.publishInstagramPost,
 
     // Stories

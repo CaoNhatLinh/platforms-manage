@@ -6,6 +6,7 @@
 import axios from 'axios';
 import { BASE_URL, waitForContainer, getIgUserIdFromPage, isLikelyIgUserId } from './ig.common';
 import { handleMetaError } from '../common/meta.error';
+import { isVideoUrl } from '../../../../utils/media.utils';
 
 export const instagramStoriesService = {
     /**
@@ -19,9 +20,7 @@ export const instagramStoriesService = {
             }
 
             // Detect media type
-            const isVideo = mediaUrl.match(/\.(mp4|mov|avi|mkv|webm)$/i) ||
-                mediaUrl.includes('/video/') ||
-                mediaUrl.includes('resource_type=video');
+            const isVideo = isVideoUrl(mediaUrl);
 
             // Create container
             const containerParams: any = {

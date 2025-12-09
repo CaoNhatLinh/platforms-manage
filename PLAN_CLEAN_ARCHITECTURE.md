@@ -1768,13 +1768,14 @@ export const postsHandler = new PostsHandler();
 - [x] 5.2 Tạo `handlers/stories.handler.ts` (Full orchestration với StoryDTO)
 - [x] 5.3 Tạo `handlers/insights.handler.ts` (Full orchestration với InsightsDTO)
 - [x] 5.4 Tạo `handlers/media.handler.ts` (Full orchestration với upload logic)
-- [x] 5.5 Tạo `mappers/post.mapper.ts` (PostMapper class)
+- [x] 5.5 Tạo `src/mappers/` (post.mapper.ts, instagram.mapper.ts, index.ts)
 - [ ] 5.6 Update controllers (Pending - Phase 6)
 
-### Phase 6: Controllers Cleanup [Estimated: 2 hours]
-- [ ] 6.1 Simplify posts.controller.ts
-- [ ] 6.2 Simplify stories.controller.ts
-- [ ] 6.3 Remove facebook.controller.ts (merge into handlers)
+### Phase 6: Controllers Cleanup [Estimated: 2 hours] ✅ HOÀN THÀNH
+- [x] 6.1 Simplify stories.controller.ts (sử dụng storiesHandler)
+- [x] 6.2 Simplify facebook.controller.ts (sử dụng metaService)
+- [x] 6.3 Remove duplicate mappers folder (giữ services/mappers)
+- [x] 6.4 Build & Test thành công
 
 ---
 

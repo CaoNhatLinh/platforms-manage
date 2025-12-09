@@ -5,7 +5,7 @@
 
 import { metaService } from '../services/platforms/meta';
 import { googleService } from '../services/platforms/google/google.service';
-import { postMapper } from '../services/mappers/post.mapper';
+import { postMapper } from '../mappers/post.mapper';
 import { postsRepository } from '../repositories/posts.repository';
 import { PostDTO } from '../types/dtos';
 import { SocialAccount } from '../types';
