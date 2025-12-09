@@ -5,19 +5,20 @@ export interface ValidationResult {
 }
 
 
-export const isVideoUrl = (url: string): boolean => {
-    return url.match(/\.(mp4|mov|avi|mkv|webm)$/i) !== null || 
-           url.includes('/video/') || 
-           url.includes('resource_type=video');
+
+export const isVideoUrlPost = (url: string): boolean => {
+    return url.match(/\.(mp4|mov|avi|mkv|webm)$/i) !== null ||
+        url.includes('/video/') ||
+        url.includes('resource_type=video');
 };
 
 
 export const hasMixedMedia = (mediaUrls: string[]): boolean => {
     if (!mediaUrls || mediaUrls.length <= 1) return false;
-    
-    const hasVideo = mediaUrls.some(url => isVideoUrl(url));
-    const hasImage = mediaUrls.some(url => !isVideoUrl(url));
-    
+
+    const hasVideo = mediaUrls.some(url => isVideoUrlPost(url));
+    const hasImage = mediaUrls.some(url => !isVideoUrlPost(url));
+
     return hasVideo && hasImage;
 };
 
@@ -31,14 +32,14 @@ export const validateFacebookPost = (
     const hasMedia = mediaUrls && mediaUrls.length > 0;
     const hasLink = link && link.trim().length > 0;
 
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
     if (!hasContent && !hasMedia && !hasLink) {
         return {
             isValid: false,
@@ -93,11 +94,11 @@ export const validateGooglePost = (
     const hasMedia = mediaUrls && mediaUrls.length > 0;
     const hasLink = link && link.trim().length > 0;
 
-    
-    
-    
-    
-    
+
+
+
+
+
 
     if (!hasContent && !hasMedia && !hasLink) {
         return {

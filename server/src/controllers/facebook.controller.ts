@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
-import { facebookService } from '../services/platforms/facebook';
+import { facebookService } from '../services/platforms/meta/facebook';
 import { HTTP_STATUS, ERROR_MESSAGES } from '../constants';
-import { instagramService } from '../services/platforms/instagram/instagram.service';
+import { instagramMediaService, instagramPostsService } from '../services/platforms/meta/instagram';
 
 export const facebookController = {
     getPages: async (req: Request, res: Response) => {
@@ -43,7 +43,7 @@ export const facebookController = {
 
             let posts;
             if (platform === 'instagram') {
-                const igMedia = await instagramService.getInstagramMedia(pageId, token);
+                const igMedia = await instagramMediaService.getInstagramMedia(pageId, token);
                 posts = igMedia.map((m: any) => {
                     const type = m.media_type?.toLowerCase();
                     let displayUrl = m.media_url;
@@ -193,8 +193,8 @@ export const facebookController = {
 
     finishVideoUpload: async (req: Request, res: Response) => {
         try {
-            const { pageId } = req.params; 
-            
+            const { pageId } = req.params;
+
             const { uploadSessionId, pageAccessToken, pageId: bodyPageId } = req.body;
 
             const finalPageId = pageId || bodyPageId;
@@ -234,7 +234,7 @@ export const facebookController = {
                 });
             }
 
-            const result = await instagramService.publishToInstagram(pageId, imageUrl, videoUrl, mediaType, caption, pageAccessToken);
+            const result = await instagramPostsService.publishToInstagram(pageId, imageUrl, videoUrl, mediaType, caption, pageAccessToken);
             res.json({ success: true, data: { id: result?.id, message: "Published to Instagram successfully" } });
         } catch (error: any) {
             res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({

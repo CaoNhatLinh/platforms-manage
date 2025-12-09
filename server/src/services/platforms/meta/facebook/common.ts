@@ -1,4 +1,4 @@
-import { META_GRAPH_API } from '../../../constants/api.constants';
+import { META_GRAPH_API } from '../../../../constants/api.constants';
 
 export const BASE_URL = META_GRAPH_API.BASE_URL;
 

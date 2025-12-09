@@ -1,11 +1,15 @@
 import { Router } from 'express';
-import { facebookController } from '../controllers/facebook.controller';
+import { igPostsController } from '../controllers/platforms/meta/instagram';
 import { verifyToken } from '../middlewares/auth.middleware';
 
 const router = Router();
 
+// Apply authentication middleware
 router.use(verifyToken);
 
-router.post('/publish', facebookController.publishToInstagram);
+// ============================================
+// Instagram Posts Routes
+// ============================================
+router.post('/publish', igPostsController.publishToInstagram);
 
 export default router;

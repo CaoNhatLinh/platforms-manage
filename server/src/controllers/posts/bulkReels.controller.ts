@@ -2,8 +2,8 @@ import { Response } from 'express';
 import { AuthenticatedRequest } from '../../types';
 import { ERROR_MESSAGES, HTTP_STATUS, POST_STATUS } from '../../constants';
 import { socialAccountsService } from '../../services/socialAccounts.service';
-import { facebookReelsService } from '../../services/platforms/facebook/reels.service';
-import { instagramService } from '../../services/platforms/instagram/instagram.service';
+import { facebookReelsService } from '../../services/platforms/meta/facebook/reels.service';
+import { instagramService } from '../../services/platforms/meta/instagram';
 import { draftsRepository } from '../../repositories/drafts.repository';
 import { postsRepository } from '../../repositories/posts.repository';
 

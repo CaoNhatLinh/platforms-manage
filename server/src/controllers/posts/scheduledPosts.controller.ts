@@ -2,11 +2,11 @@ import { Response } from 'express';
 import { AuthenticatedRequest } from '../../types';
 import { postsRepository } from '../../repositories/posts.repository';
 import { socialAccountsService } from '../../services/socialAccounts.service';
-import { facebookPostService } from '../../services/platforms/facebook/posts.service';
+import { facebookPostService } from '../../services/platforms/meta/facebook/posts.service';
 import { HTTP_STATUS, ERROR_MESSAGES } from '../../constants';
 
 export const scheduledPostsController = {
-    
+
     getScheduledPosts: async (req: AuthenticatedRequest, res: Response) => {
         try {
             const userId = req.user?.uid;
@@ -27,7 +27,7 @@ export const scheduledPostsController = {
         }
     },
 
-    
+
     updateScheduledPost: async (req: AuthenticatedRequest, res: Response) => {
         try {
             const userId = req.user?.uid;
@@ -41,7 +41,7 @@ export const scheduledPostsController = {
             const { id } = req.params;
             const { scheduledTime } = req.body;
 
-            
+
             const post = await postsRepository.getPostById(id);
             if (!post) {
                 return res.status(HTTP_STATUS.NOT_FOUND).json({
@@ -57,7 +57,7 @@ export const scheduledPostsController = {
                 });
             }
 
-            
+
             if (scheduledTime) {
                 await postsRepository.updateScheduledTime(id, new Date(scheduledTime));
             }
@@ -74,7 +74,7 @@ export const scheduledPostsController = {
         }
     },
 
-    
+
     deleteScheduledPost: async (req: AuthenticatedRequest, res: Response) => {
         try {
             const userId = req.user?.uid;
@@ -87,14 +87,14 @@ export const scheduledPostsController = {
 
             const { id } = req.params;
 
-            
-            
-            
-            
+
+
+
+
 
             if (id.startsWith('fb_')) {
-                
-                
+
+
                 const parts = id.replace('fb_', '').split('_');
                 if (parts.length < 2) {
                     return res.status(HTTP_STATUS.BAD_REQUEST).json({
@@ -104,10 +104,10 @@ export const scheduledPostsController = {
                 }
 
                 const pageId = parts[0];
-                const postId = parts.slice(1).join('_'); 
+                const postId = parts.slice(1).join('_');
                 const fullPostId = `${pageId}_${postId}`;
 
-                
+
                 const accounts = await socialAccountsService.getUserSocialAccounts(userId);
                 const account = accounts.find((acc: any) => acc.providerId === pageId && acc.provider === 'facebook_page');
 
@@ -118,7 +118,7 @@ export const scheduledPostsController = {
                     });
                 }
 
-                
+
                 await facebookPostService.deletePost(fullPostId, account.accessToken);
 
                 return res.json({
@@ -127,14 +127,14 @@ export const scheduledPostsController = {
                 });
 
             } else if (id.startsWith('ig_')) {
-                
+
                 return res.status(HTTP_STATUS.BAD_REQUEST).json({
                     success: false,
                     message: 'Instagram posts cannot be deleted via API. Please delete manually on Instagram.'
                 });
 
             } else {
-                
+
                 const post = await postsRepository.getPostById(id);
                 if (!post) {
                     return res.status(HTTP_STATUS.NOT_FOUND).json({

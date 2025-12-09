@@ -6,8 +6,8 @@
 import axios from 'axios';
 import { BASE_URL, waitForContainer, getIgUserIdFromPage, isLikelyIgUserId } from './ig.common';
 import { instagramMediaService } from './ig.media';
-import { handleFacebookError } from '../facebook/common';
-import { RawPost } from '../postsAggregator.service';
+import { handleMetaError } from '../common/meta.error';
+import { RawPost } from '../../postsAggregator.service';
 
 export const instagramPostsService = {
     /**
@@ -122,7 +122,7 @@ export const instagramPostsService = {
             }
         } catch (error: any) {
             console.error(`[IG Posts] Error:`, error.response?.data || error.message);
-            handleFacebookError(error, 'Publish to Instagram');
+            handleMetaError(error, 'Publish to Instagram');
         }
     },
 
@@ -209,7 +209,7 @@ export const instagramPostsService = {
             return { id: publishRes.data.id };
 
         } catch (error: any) {
-            handleFacebookError(error, 'Publish Instagram Post');
+            handleMetaError(error, 'Publish Instagram Post');
         }
     }
 };

@@ -1,13 +1,13 @@
 import { AccountHealthDTO } from '../../types/dtos';
 import { SocialAccount as DBSocialAccount } from '../../types';
-import { facebookService } from '../platforms/facebook';
-import { instagramService } from '../platforms/instagram/instagram.service';
+import { facebookService } from '../platforms/meta/facebook';
+import { instagramMediaService } from '../platforms/meta/instagram';
 import { googleService } from '../platforms/google/google.service';
 
-type SocialAccount = DBSocialAccount & { id: string }; 
+type SocialAccount = DBSocialAccount & { id: string };
 
 export const accountHealthService = {
-  
+
   async checkAccountHealth(account: SocialAccount): Promise<AccountHealthDTO> {
     try {
       if (account.provider === 'facebook_page') {
@@ -24,16 +24,16 @@ export const accountHealthService = {
     }
   },
 
-  
+
   async checkMultipleAccounts(accounts: SocialAccount[]): Promise<AccountHealthDTO[]> {
     const healthChecks = accounts.map(account => this.checkAccountHealth(account));
     return Promise.all(healthChecks);
   },
 
-  
+
   async checkFacebookHealth(account: SocialAccount): Promise<AccountHealthDTO> {
     try {
-      
+
       const posts = await facebookService.getPosts(account.providerId, account.accessToken);
 
       if (!posts) {
@@ -50,7 +50,7 @@ export const accountHealthService = {
         };
       }
 
-      
+
       const requiredPermissions = [
         'pages_show_list',
         'pages_read_engagement',
@@ -62,7 +62,7 @@ export const accountHealthService = {
         platform: 'facebook',
         name: account.name,
         tokenValid: true,
-        permissions: requiredPermissions, 
+        permissions: requiredPermissions,
         lastChecked: new Date(),
         status: 'healthy',
         message: 'Account is healthy'
@@ -81,11 +81,11 @@ export const accountHealthService = {
     }
   },
 
-  
+
   async checkInstagramHealth(account: SocialAccount): Promise<AccountHealthDTO> {
     try {
-      
-      const media = await instagramService.getInstagramMedia(account.providerId, account.accessToken, true);
+
+      const media = await instagramMediaService.getInstagramMedia(account.providerId, account.accessToken, true);
 
       if (!media) {
         return {
@@ -130,10 +130,10 @@ export const accountHealthService = {
     }
   },
 
-  
+
   async checkGoogleHealth(account: SocialAccount): Promise<AccountHealthDTO> {
     try {
-      
+
       const posts = await googleService.getPosts(account.providerId, account.accessToken);
 
       if (!posts) {
@@ -176,7 +176,7 @@ export const accountHealthService = {
     }
   },
 
-  
+
   createErrorHealth(account: SocialAccount, message: string): AccountHealthDTO {
     return {
       accountId: account.id,

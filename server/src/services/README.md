@@ -8,10 +8,13 @@
 - **`postsAggregator.service.ts`**: Lấy và tổng hợp posts từ tất cả nền tảng với lọc/phân trang
 
 ### Thư mục con:
-- **`facebook/`**: 
-  - `common.ts` - Constants và helpers chung (BASE_URL, handleFacebookError)
-  - `index.ts` - Export tổng hợp facebookService
-  - `api.service.ts`, `pages.service.ts`, `posts.service.ts`, `media.service.ts`, `reels.service.ts`
+### Thư mục con:
+- **`meta/`**: 
+  - **`common/`**: Shared logic (errors, api config) cho cả FB & IG
+  - **`facebook/`**: Facebook Graph API services (`common.ts`, `posts.service.ts`...)
+  
+- **`instagram/`**: Instagram Business API services (Sẽ move vào `meta/instagram` sau)
+- **`google/`**: Google Business Profile API services
   
 - **`instagram/`**: Instagram Business API services
 - **`google/`**: Google Business Profile API services

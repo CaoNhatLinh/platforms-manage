@@ -5,7 +5,7 @@
 
 import axios from 'axios';
 import { BASE_URL, waitForContainer, getIgUserIdFromPage, isLikelyIgUserId } from './ig.common';
-import { handleFacebookError } from '../facebook/common';
+import { handleMetaError } from '../common/meta.error';
 
 export const instagramStoriesService = {
     /**
@@ -54,7 +54,7 @@ export const instagramStoriesService = {
 
             return { id: publishRes.data.id };
         } catch (error: any) {
-            handleFacebookError(error, 'Publish Instagram Story');
+            handleMetaError(error, 'Publish Instagram Story');
         }
     },
 

@@ -1,11 +1,11 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../../types';
 import { socialAccountsService } from '../../services/socialAccounts.service';
-import { facebookPostService } from '../../services/platforms/facebook/posts.service';
+import { facebookPostService } from '../../services/platforms/meta/facebook/posts.service';
 import { HTTP_STATUS, ERROR_MESSAGES } from '../../constants';
 
 export const facebookPostsController = {
-    
+
     updateFacebookPost: async (req: AuthenticatedRequest, res: Response) => {
         try {
             const userId = req.user?.uid;
@@ -19,7 +19,7 @@ export const facebookPostsController = {
             const { id } = req.params;
             const { message, is_hidden, is_pinned } = req.body;
 
-            
+
             if (!id.startsWith('fb_')) {
                 return res.status(HTTP_STATUS.BAD_REQUEST).json({
                     success: false,
@@ -27,7 +27,7 @@ export const facebookPostsController = {
                 });
             }
 
-            
+
             const parts = id.split('_');
             if (parts.length < 3) {
                 return res.status(HTTP_STATUS.BAD_REQUEST).json({
@@ -39,7 +39,7 @@ export const facebookPostsController = {
             const pageId = parts[1];
             const postId = parts.slice(1).join('_');
 
-            
+
             const accounts = await socialAccountsService.getUserSocialAccounts(userId);
             const account = accounts.find((acc: any) => acc.providerId === pageId && acc.provider === 'facebook_page');
 
@@ -65,7 +65,7 @@ export const facebookPostsController = {
         }
     },
 
-    
+
     deleteFacebookPost: async (req: AuthenticatedRequest, res: Response) => {
         try {
             const userId = req.user?.uid;
@@ -78,7 +78,7 @@ export const facebookPostsController = {
 
             const { id } = req.params;
 
-            
+
             if (!id.startsWith('fb_')) {
                 return res.status(HTTP_STATUS.BAD_REQUEST).json({
                     success: false,
@@ -86,7 +86,7 @@ export const facebookPostsController = {
                 });
             }
 
-            
+
             const parts = id.split('_');
             if (parts.length < 3) {
                 return res.status(HTTP_STATUS.BAD_REQUEST).json({
@@ -98,7 +98,7 @@ export const facebookPostsController = {
             const pageId = parts[1];
             const postId = parts.slice(1).join('_');
 
-            
+
             const accounts = await socialAccountsService.getUserSocialAccounts(userId);
             const account = accounts.find((acc: any) => acc.providerId === pageId && acc.provider === 'facebook_page');
 

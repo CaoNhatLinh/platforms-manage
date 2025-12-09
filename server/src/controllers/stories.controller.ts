@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import { HTTP_STATUS, ERROR_MESSAGES } from '../constants';
 import { socialAccountsService } from '../services/socialAccounts.service';
-import { facebookStoriesService } from '../services/platforms/facebook/stories.service';
-import { instagramService } from '../services/platforms/instagram/instagram.service';
+import { facebookStoriesService } from '../services/platforms/meta/facebook/stories.service';
+import { instagramStoriesService } from '../services/platforms/meta/instagram';
 import { storiesRepository } from '../repositories/stories.repository';
 import { AuthenticatedRequest } from '../types';
 
@@ -130,7 +130,7 @@ export const storiesController = {
                 for (let i = 0; i < mediaUrls.length; i++) {
                     const url = mediaUrls[i];
                     try {
-                        const result = await instagramService.publishInstagramStory(
+                        const result = await instagramStoriesService.publishInstagramStory(
                             target.igUserId,
                             url,
                             target.accessToken,

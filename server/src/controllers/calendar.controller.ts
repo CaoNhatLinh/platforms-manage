@@ -4,8 +4,8 @@ import { HTTP_STATUS, ERROR_MESSAGES } from '../constants';
 import { postsAggregatorService } from '../services/platforms/postsAggregator.service';
 import { storiesRepository } from '../repositories/stories.repository';
 import { socialAccountsService } from '../services/socialAccounts.service';
-import { facebookStoriesService } from '../services/platforms/facebook/stories.service';
-import { instagramService } from '../services/platforms/instagram/instagram.service';
+import { facebookStoriesService } from '../services/platforms/meta/facebook/stories.service';
+import { instagramStoriesService } from '../services/platforms/meta/instagram';
 
 interface CalendarEvent {
     id: string;
@@ -183,7 +183,7 @@ export const calendarController = {
                         }
 
                         if (account.provider === 'instagram_business' && account.providerId && account.accessToken) {
-                            const igStories = await instagramService.getInstagramStories(account.providerId, account.accessToken);
+                            const igStories = await instagramStoriesService.getInstagramStories(account.providerId, account.accessToken);
                             for (const story of igStories) {
                                 const storyTime = new Date(story.timestamp);
                                 if (isNaN(storyTime.getTime()) || storyTime < startOfMonth || storyTime > endOfMonth) continue;

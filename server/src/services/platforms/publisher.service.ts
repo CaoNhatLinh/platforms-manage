@@ -1,9 +1,9 @@
-import { facebookService } from './facebook';
+import { facebookService } from './meta/facebook';
 import { googleService } from './google/google.service';
 import { SocialAccountsRepository } from '../../repositories/socialAccounts.repository';
 import { validateFacebookPost, validateInstagramPost, validateGooglePost } from '../../utils/postValidators';
 import { PLATFORM_NAMES, POST_STATUS, ERROR_MESSAGES } from '../../constants';
-import { instagramService } from './instagram/instagram.service';
+import { instagramPostsService } from './meta/instagram';
 import { postsRepository } from '../../repositories/posts.repository';
 
 export interface PostPayload {
@@ -86,8 +86,8 @@ const publishToPlatform = async (
 ): Promise<void> => {
     switch (platform) {
         case 'instagram':
-            await instagramService.publishInstagramPost(
-                targetId, 
+            await instagramPostsService.publishInstagramPost(
+                targetId,
                 platformData.message || '',
                 platformData.mediaUrls,
                 accessToken
@@ -138,7 +138,7 @@ const processSocialAccount = async (
     try {
         const platform = account.provider.replace('_business', '').replace('_page', '');
 
-        
+
         let platformData = { ...originalData };
         if (platformSpecific && platformSpecific[platform]) {
             platformData = { ...platformData, ...platformSpecific[platform] };
@@ -157,7 +157,7 @@ const processSocialAccount = async (
             };
         }
 
-        
+
         if (scheduledPublishTime && platform !== 'facebook') {
             try {
                 await postsRepository.createPost({
@@ -230,7 +230,7 @@ const processSocialAccount = async (
 };
 
 export const postProcessor = {
-    
+
     processPost: async (payload: PostPayload) => {
         const {
             message,
@@ -240,7 +240,7 @@ export const postProcessor = {
             scheduleTime,
             platformSpecific,
             userId,
-            isReel: userSetReel, 
+            isReel: userSetReel,
             reelTitle
         } = payload;
 
@@ -248,7 +248,7 @@ export const postProcessor = {
             throw new Error('Phải chọn ít nhất 1 tài khoản');
         }
 
-        
+
         const isVideoUrl = (url: string): boolean => {
             if (!url) return false;
             return /\.(mp4|mov|avi|mkv|webm)$/i.test(url) ||
@@ -256,21 +256,21 @@ export const postProcessor = {
                 url.includes('resource_type=video');
         };
 
-        
-        
+
+
         const hasVideo = mediaUrls.some(url => isVideoUrl(url)) ||
             Boolean(link && isVideoUrl(link));
         const isReel: boolean | undefined = userSetReel !== undefined ? userSetReel : hasVideo;
 
         const now = new Date();
         const scheduleDate = scheduleTime ? new Date(scheduleTime) : null;
-        const minScheduleTime = new Date(now.getTime() + 10 * 60 * 1000); 
+        const minScheduleTime = new Date(now.getTime() + 10 * 60 * 1000);
 
         let scheduledPublishTime: number | undefined;
         let isScheduled = false;
 
         if (scheduleDate && scheduleDate > now) {
-            
+
             if (scheduleDate < minScheduleTime) {
                 throw new Error('Thời gian lên lịch phải cách hiện tại ít nhất 10 phút');
             }
@@ -296,15 +296,15 @@ export const postProcessor = {
             processSocialAccount(account, originalData, scheduledPublishTime, isReel, reelTitle, platformSpecific)
         );
 
-        
+
         const settledResults = await Promise.allSettled(promises);
 
-        
+
         const results = settledResults.map((result, index) => {
             if (result.status === 'fulfilled') {
                 return result.value;
             } else {
-                
+
                 const account = validAccounts[index];
                 return {
                     success: false,

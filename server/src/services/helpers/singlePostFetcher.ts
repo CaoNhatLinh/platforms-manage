@@ -1,5 +1,5 @@
-import { facebookService } from '../platforms/facebook';
-import { instagramService } from '../platforms/instagram/instagram.service';
+import { facebookService } from '../platforms/meta/facebook';
+import { instagramPostsService } from '../platforms/meta/instagram';
 import { googleService } from '../platforms/google/google.service';
 
 export interface SinglePostResult {
@@ -82,7 +82,7 @@ export const singlePostFetcher = {
       if (account.provider !== 'instagram_business') continue;
 
       try {
-        const igMedia = await instagramService.getInstagramPost(mediaId, account.accessToken);
+        const igMedia = await instagramPostsService.getInstagramPost(mediaId, account.accessToken);
 
         if (igMedia) {
           const postData = {

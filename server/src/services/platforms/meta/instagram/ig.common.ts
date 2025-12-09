@@ -3,8 +3,9 @@
  * Chứa các utilities dùng chung cho Instagram services
  */
 
-import { BASE_URL } from '../facebook/common';
-import { INSTAGRAM_PATTERNS } from '../../../constants/api.constants';
+import { META_API_CONFIG } from '../common/meta.api';
+const BASE_URL = META_API_CONFIG.BASE_URL;
+import { INSTAGRAM_PATTERNS } from '../../../../constants/api.constants';
 import axios from 'axios';
 
 /**

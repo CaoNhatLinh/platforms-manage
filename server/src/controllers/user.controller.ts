@@ -4,13 +4,13 @@ import { ERROR_MESSAGES, HTTP_STATUS } from '../constants';
 import { auth, db } from '../config/firebase';
 import { UserProfileDTO, UserPreferencesDTO, ApiResponse } from '../types/dtos';
 import { socialAccountsService } from '../services/socialAccounts.service';
-import { facebookService } from '../services/platforms/facebook';
-import { instagramService } from '../services/platforms/instagram/instagram.service';
+import { facebookService } from '../services/platforms/meta/facebook';
+import { instagramMediaService } from '../services/platforms/meta/instagram';
 import { googleService } from '../services/platforms/google/google.service';
 import { draftsRepository } from '../repositories/drafts.repository';
 
 export const userController = {
-  
+
   getProfile: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;
@@ -21,10 +21,10 @@ export const userController = {
         });
       }
 
-      
+
       const userRecord = await auth.getUser(userId);
 
-      
+
       const userDoc = await db.collection('users').doc(userId).get();
       const userData = userDoc.data();
 
@@ -54,7 +54,7 @@ export const userController = {
     }
   },
 
-  
+
   updateProfile: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;
@@ -67,7 +67,7 @@ export const userController = {
 
       const { displayName, photoURL, preferences } = req.body;
 
-      
+
       const updateData: any = {};
       if (displayName !== undefined) updateData.displayName = displayName;
       if (photoURL !== undefined) updateData.photoURL = photoURL;
@@ -76,7 +76,7 @@ export const userController = {
         await auth.updateUser(userId, updateData);
       }
 
-      
+
       if (preferences) {
         await db.collection('users').doc(userId).set(
           { preferences, updatedAt: new Date() },
@@ -84,7 +84,7 @@ export const userController = {
         );
       }
 
-      
+
       const userRecord = await auth.getUser(userId);
       const userDoc = await db.collection('users').doc(userId).get();
       const userData = userDoc.data();
@@ -116,7 +116,7 @@ export const userController = {
     }
   },
 
-  
+
   getStats: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;
@@ -127,10 +127,10 @@ export const userController = {
         });
       }
 
-      
+
       const accounts = await socialAccountsService.getUserSocialAccounts(userId);
 
-      
+
       let totalPosts = 0;
       let totalEngagement = 0;
 
@@ -139,14 +139,14 @@ export const userController = {
           if (account.provider === 'facebook_page') {
             const posts = await facebookService.getPosts(account.providerId, account.accessToken);
             totalPosts += posts?.length || 0;
-            
+
             posts?.forEach((p: any) => {
               totalEngagement += (p.likes?.summary?.total_count || 0) +
                 (p.comments?.summary?.total_count || 0) +
                 (p.shares?.count || 0);
             });
           } else if (account.provider === 'instagram_business') {
-            const media = await instagramService.getInstagramMedia(account.providerId, account.accessToken, true);
+            const media = await instagramMediaService.getInstagramMedia(account.providerId, account.accessToken, true);
             totalPosts += media?.length || 0;
             media?.forEach((m: any) => {
               totalEngagement += (m.like_count || 0) + (m.comments_count || 0);
@@ -187,7 +187,7 @@ export const userController = {
     }
   },
 
-  
+
   deleteAccount: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;
@@ -198,10 +198,10 @@ export const userController = {
         });
       }
 
-      
+
       await db.collection('users').doc(userId).delete();
 
-      
+
       const accountsSnapshot = await db.collection('socialAccounts')
         .where('userId', '==', userId)
         .get();
@@ -209,11 +209,11 @@ export const userController = {
       const deletePromises = accountsSnapshot.docs.map(doc => doc.ref.delete());
       await Promise.all(deletePromises);
 
-      
+
       const drafts = await draftsRepository.getDrafts(userId);
       await Promise.all(drafts.map((draft: any) => draftsRepository.deleteDraft(draft.id)));
 
-      
+
       await auth.deleteUser(userId);
 
       const response: ApiResponse = {
@@ -231,7 +231,7 @@ export const userController = {
     }
   },
 
-  
+
   getCurrentUser: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;

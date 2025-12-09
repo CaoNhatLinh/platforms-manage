@@ -1,5 +1,5 @@
-import { facebookService } from './facebook';
-import { instagramService } from './instagram/instagram.service';
+import { facebookService } from './meta/facebook';
+import { instagramPostsService } from './meta/instagram';
 import { googleService } from './google/google.service';
 import { postsRepository } from '../../repositories/posts.repository';
 
@@ -163,7 +163,7 @@ export class PostsAggregatorService {
       if (account.provider === 'facebook_page') {
         return await this.fetchFacebookPosts(account);
       } else if (account.provider === 'instagram_business') {
-        return await instagramService.fetchInstagramPosts(account);
+        return await instagramPostsService.fetchInstagramPosts(account);
       } else if (account.provider === 'google_business') {
         return await this.fetchGooglePosts(account);
       }

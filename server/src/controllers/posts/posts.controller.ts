@@ -310,7 +310,7 @@ export const postsController = {
                         });
                     }
 
-                    const { facebookPostService } = await import('../../services/platforms/facebook/posts.service');
+                    const { facebookPostService } = await import('../../services/platforms/meta/facebook/posts.service');
                     const scheduledPublishTime = Math.floor(newTime.getTime() / 1000);
                     await facebookPostService.updateScheduledPost(postId, scheduledPublishTime, account.accessToken);
 
@@ -368,7 +368,7 @@ export const postsController = {
                     const account = accounts.find((acc: any) => acc.providerId === pageId && acc.provider === 'facebook_page');
 
                     if (account) {
-                        const { facebookInsightsService } = await import('../../services/platforms/facebook/insights.service');
+                        const { facebookInsightsService } = await import('../../services/platforms/meta/facebook/insights.service');
                         const comments = await facebookInsightsService.getPostComments(postId, account.accessToken, limit);
 
                         return res.json({
@@ -414,7 +414,7 @@ export const postsController = {
                     const account = accounts.find((acc: any) => acc.providerId === pageId && acc.provider === 'facebook_page');
 
                     if (account) {
-                        const { facebookInsightsService } = await import('../../services/platforms/facebook/insights.service');
+                        const { facebookInsightsService } = await import('../../services/platforms/meta/facebook/insights.service');
                         const engagement = await facebookInsightsService.getPostEngagement(postId, account.accessToken);
 
                         return res.json({
@@ -429,8 +429,8 @@ export const postsController = {
 
                 for (const account of instagramAccounts) {
                     try {
-                        const { instagramService } = await import('../../services/platforms/instagram/instagram.service');
-                        const igPost = await instagramService.getInstagramPost(mediaId, account.accessToken);
+                        const { instagramPostsService } = await import('../../services/platforms/meta/instagram/ig.posts');
+                        const igPost = await instagramPostsService.getInstagramPost(mediaId, account.accessToken);
 
                         if (igPost) {
                             return res.json({

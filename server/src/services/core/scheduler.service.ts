@@ -1,8 +1,8 @@
 import * as cron from 'node-cron';
 import { postsRepository, ScheduledPost } from '../../repositories/posts.repository';
 import { SocialAccountsRepository } from '../../repositories/socialAccounts.repository';
-import { facebookPostService } from '../platforms/facebook/posts.service';
-import { instagramService } from '../platforms/instagram/instagram.service';
+import { facebookPostService } from '../platforms/meta/facebook/posts.service';
+import { instagramPostsService } from '../platforms/meta/instagram';
 import { googleService } from '../platforms/google/google.service';
 
 const socialAccountsRepository = new SocialAccountsRepository();
@@ -49,7 +49,7 @@ export class SchedulerService {
             let result;
 
             if (post.platform === 'facebook') {
-                
+
                 result = await facebookPostService.publishFacebookPost(
                     account.providerId,
                     post.content,
@@ -76,11 +76,11 @@ export class SchedulerService {
                     throw new Error('Facebook Page not found for this Instagram account. Please reconnect your Instagram account.');
                 }
 
-                result = await instagramService.publishInstagramPost(
-                    facebookPage.providerId, 
+                result = await instagramPostsService.publishInstagramPost(
+                    facebookPage.providerId,
                     post.content,
                     post.mediaUrls,
-                    facebookPage.accessToken 
+                    facebookPage.accessToken
                 );
             } else if (post.platform === 'google') {
                 result = await googleService.createPost(
@@ -99,7 +99,7 @@ export class SchedulerService {
 
             console.log(`Successfully published post ${post.id}`);
 
-            
+
             await postsRepository.updatePostStatus(post.id, 'PUBLISHED');
 
         } catch (error: any) {
