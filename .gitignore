@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+package-lock.json
+yarn.lock
+
+# Environment variables
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+
+# Build outputs
+dist/
+build/
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.cur
+# OS
+.DS_Store
+Thumbs.db
+
+# Credentials (IMPORTANT!)
+*.pem
+*.key
+client_secret*.json
+
+# Testing
+coverage/
+
+# Misc
+.cache/
