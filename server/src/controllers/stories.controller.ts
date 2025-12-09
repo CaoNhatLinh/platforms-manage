@@ -1,12 +1,19 @@
+/**
+ * Stories Controller (Simplified - Phase 6)
+ * Uses StoriesHandler for platform routing
+ */
+
 import { Request, Response } from 'express';
 import { HTTP_STATUS, ERROR_MESSAGES } from '../constants';
 import { socialAccountsService } from '../services/socialAccounts.service';
-import { facebookStoriesService } from '../services/platforms/meta/facebook/stories.service';
-import { instagramStoriesService } from '../services/platforms/meta/instagram';
+import { storiesHandler } from '../handlers';
 import { storiesRepository } from '../repositories/stories.repository';
 import { AuthenticatedRequest } from '../types';
 
 export const storiesController = {
+    /**
+     * Publish stories to selected accounts
+     */
     publishStories: async (req: Request, res: Response) => {
         try {
             const userId = (req as any).user?.uid;
@@ -16,7 +23,10 @@ export const storiesController = {
                     message: ERROR_MESSAGES.UNAUTHORIZED
                 });
             }
+
             const { mediaUrls, socialAccountIds, scheduleTime, thumbnailUrl } = req.body;
+
+            // Validation
             if (!mediaUrls || mediaUrls.length === 0) {
                 return res.status(HTTP_STATUS.BAD_REQUEST).json({
                     success: false,
@@ -29,7 +39,6 @@ export const storiesController = {
                     message: 'Maximum 10 media items allowed per story batch'
                 });
             }
-
             if (!socialAccountIds || socialAccountIds.length === 0) {
                 return res.status(HTTP_STATUS.BAD_REQUEST).json({
                     success: false,
@@ -37,43 +46,11 @@ export const storiesController = {
                 });
             }
 
-
+            // Get accounts
             const accounts = await socialAccountsService.getUserSocialAccounts(userId);
-
-
             const selectedAccounts = accounts.filter((acc: any) => socialAccountIds.includes(acc.id));
 
-
-            const facebookTargets: Array<{ pageId: string; accessToken: string }> = [];
-            const instagramTargets: Array<{ igUserId: string; accessToken: string; skipPageLookup: boolean }> = [];
-
-            selectedAccounts.forEach((account: any) => {
-                if (account.provider === 'facebook_page') {
-
-                    facebookTargets.push({
-                        pageId: account.providerId,
-                        accessToken: account.accessToken
-                    });
-
-
-                    if (account.connectedInstagram?.instagramId) {
-                        instagramTargets.push({
-                            igUserId: account.connectedInstagram.instagramId,
-                            accessToken: account.accessToken,
-                            skipPageLookup: true
-                        });
-                    }
-                } else if (account.provider === 'instagram_business') {
-
-                    instagramTargets.push({
-                        igUserId: account.providerId,
-                        accessToken: account.accessToken,
-                        skipPageLookup: true
-                    });
-                }
-            });
-
-
+            // Handle scheduling
             if (scheduleTime) {
                 const scheduledDate = new Date(scheduleTime);
                 const now = new Date();
@@ -101,48 +78,32 @@ export const storiesController = {
                     data: story
                 });
             }
+
+            // Publish immediately using handler
             const results: any[] = [];
             const errors: any[] = [];
 
-            for (const target of facebookTargets) {
-                for (let i = 0; i < mediaUrls.length; i++) {
-                    const url = mediaUrls[i];
-                    try {
-                        const isVideo = url.match(/\.(mp4|mov|avi|mkv|webm)$/i) ||
-                            url.includes('/video/') ||
-                            url.includes('resource_type=video');
+            for (const account of selectedAccounts) {
+                const platform = account.provider === 'facebook_page' ? 'facebook' :
+                    account.provider === 'instagram_business' ? 'instagram' : null;
 
-                        let result;
-                        if (isVideo) {
-                            result = await facebookStoriesService.publishVideoStory(target.pageId, url, target.accessToken);
-                        } else {
-                            result = await facebookStoriesService.publishPhotoStory(target.pageId, url, target.accessToken);
-                        }
-                        results.push({ platform: 'facebook', pageId: target.pageId, order: i, ...result });
+                if (!platform) continue;
+
+                for (let i = 0; i < mediaUrls.length; i++) {
+                    try {
+                        const result = await storiesHandler.publishStory({
+                            mediaUrl: mediaUrls[i],
+                            pageId: account.providerId,
+                            accessToken: account.accessToken,
+                            platform: platform as 'facebook' | 'instagram',
+                            skipPageLookup: true
+                        });
+                        results.push({ platform, accountId: account.id, order: i, ...result });
                     } catch (err: any) {
-                        errors.push({ platform: 'facebook', pageId: target.pageId, order: i, error: err.message });
+                        errors.push({ platform, accountId: account.id, order: i, error: err.message });
                     }
                 }
             }
-
-
-            for (const target of instagramTargets) {
-                for (let i = 0; i < mediaUrls.length; i++) {
-                    const url = mediaUrls[i];
-                    try {
-                        const result = await instagramStoriesService.publishInstagramStory(
-                            target.igUserId,
-                            url,
-                            target.accessToken,
-                            target.skipPageLookup
-                        );
-                        results.push({ platform: 'instagram', igUserId: target.igUserId, order: i, ...result });
-                    } catch (err: any) {
-                        errors.push({ platform: 'instagram', igUserId: target.igUserId, order: i, error: err.message });
-                    }
-                }
-            }
-
 
             res.json({
                 success: errors.length === 0,
@@ -159,9 +120,9 @@ export const storiesController = {
         }
     },
 
-
-
-
+    /**
+     * Get scheduled stories
+     */
     getScheduledStories: async (req: AuthenticatedRequest, res: Response) => {
         try {
             const userId = req.user?.uid;
@@ -172,7 +133,7 @@ export const storiesController = {
                 });
             }
 
-            const stories = await storiesRepository.getScheduledStories(userId);
+            const stories = await storiesHandler.getScheduledStories(userId);
             res.json({ success: true, data: stories });
         } catch (error: any) {
             res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
@@ -182,7 +143,9 @@ export const storiesController = {
         }
     },
 
-
+    /**
+     * Update story schedule
+     */
     updateStorySchedule: async (req: AuthenticatedRequest, res: Response) => {
         try {
             const userId = req.user?.uid;
@@ -211,7 +174,7 @@ export const storiesController = {
                 });
             }
 
-
+            // Validate schedule time
             const scheduledDate = new Date(scheduledTime);
             const now = new Date();
             const minTime = new Date(now.getTime() + 20 * 60 * 1000);
@@ -241,7 +204,9 @@ export const storiesController = {
         }
     },
 
-
+    /**
+     * Delete scheduled story
+     */
     deleteScheduledStory: async (req: AuthenticatedRequest, res: Response) => {
         try {
             const userId = req.user?.uid;

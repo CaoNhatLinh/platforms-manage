@@ -1,9 +1,17 @@
+/**
+ * Facebook Controller (Simplified - Phase 6)
+ * Uses handlers for cross-platform operations
+ */
+
 import { Request, Response } from 'express';
-import { facebookService } from '../services/platforms/meta/facebook';
+import { metaService } from '../services/platforms/meta';
 import { HTTP_STATUS, ERROR_MESSAGES } from '../constants';
-import { instagramMediaService, instagramPostsService } from '../services/platforms/meta/instagram';
+import { mediaHandler, insightsHandler } from '../handlers';
 
 export const facebookController = {
+    /**
+     * Get user's Facebook pages
+     */
     getPages: async (req: Request, res: Response) => {
         try {
             const accessToken = req.headers['x-fb-access-token'] as string;
@@ -14,7 +22,7 @@ export const facebookController = {
                 });
             }
 
-            const pages = await facebookService.getPages(accessToken);
+            const pages = await metaService.facebook.getPages(accessToken);
             res.json({ success: true, data: pages });
         } catch (error: any) {
             res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
@@ -24,10 +32,12 @@ export const facebookController = {
         }
     },
 
+    /**
+     * Get posts for a page (FB or IG)
+     */
     getPosts: async (req: Request, res: Response) => {
         try {
             const { pageId } = req.params;
-            console.log("Fetching posts for pageId:", pageId);
             const pageAccessToken = req.query.pageAccessToken as string;
             const platform = req.query.platform as string;
             const userAccessToken = req.headers['x-fb-access-token'] as string;
@@ -43,8 +53,8 @@ export const facebookController = {
 
             let posts;
             if (platform === 'instagram') {
-                const igMedia = await instagramMediaService.getInstagramMedia(pageId, token);
-                posts = igMedia.map((m: any) => {
+                const igMedia = await metaService.instagram.getInstagramMedia(pageId, token);
+                posts = (igMedia || []).map((m: any) => {
                     const type = m.media_type?.toLowerCase();
                     let displayUrl = m.media_url;
                     if (type === 'video' && m.thumbnail_url) {
@@ -64,7 +74,7 @@ export const facebookController = {
                     };
                 });
             } else {
-                posts = await facebookService.getPosts(pageId, token);
+                posts = await metaService.facebook.getPosts(pageId, token);
             }
 
             res.json({ success: true, data: posts });
@@ -76,6 +86,9 @@ export const facebookController = {
         }
     },
 
+    /**
+     * Create a post
+     */
     createPost: async (req: Request, res: Response) => {
         try {
             const { pageId } = req.params;
@@ -91,7 +104,7 @@ export const facebookController = {
                 message: ERROR_MESSAGES.PAGE_ACCESS_TOKEN_REQUIRED
             });
 
-            const result = await facebookService.createPost(pageId, message, link, undefined, pageAccessToken);
+            const result = await metaService.facebook.createPost(pageId, message, link, undefined, pageAccessToken);
             res.json({ success: true, data: { id: result.id, message: "Post created successfully" } });
         } catch (error: any) {
             res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
@@ -101,6 +114,9 @@ export const facebookController = {
         }
     },
 
+    /**
+     * Get page insights
+     */
     getInsights: async (req: Request, res: Response) => {
         try {
             const { pageId } = req.params;
@@ -111,7 +127,7 @@ export const facebookController = {
                 message: ERROR_MESSAGES.PAGE_ACCESS_TOKEN_REQUIRED
             });
 
-            const stats = await facebookService.getInsights(pageId, pageAccessToken);
+            const stats = await metaService.facebook.getInsights(pageId, pageAccessToken);
             res.json({ success: true, data: stats });
         } catch (error: any) {
             res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
@@ -121,6 +137,9 @@ export const facebookController = {
         }
     },
 
+    /**
+     * Upload photo
+     */
     uploadPhoto: async (req: Request, res: Response) => {
         try {
             const { pageId } = req.params;
@@ -137,7 +156,7 @@ export const facebookController = {
                 message: ERROR_MESSAGES.PAGE_ACCESS_TOKEN_REQUIRED
             });
 
-            const result = await facebookService.uploadPhoto(pageId, file, url, caption, pageAccessToken);
+            const result = await metaService.facebook.uploadPhoto(pageId, file, url, caption, pageAccessToken);
             res.json({ success: true, data: { id: result.id, post_id: result.post_id, message: "Photo uploaded successfully" } });
         } catch (error: any) {
             res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
@@ -147,6 +166,9 @@ export const facebookController = {
         }
     },
 
+    /**
+     * Initialize video upload
+     */
     initVideoUpload: async (req: Request, res: Response) => {
         try {
             const { pageId } = req.params;
@@ -159,7 +181,7 @@ export const facebookController = {
                 });
             }
 
-            const result = await facebookService.initVideoUpload(pageId, fileName, fileSize, title, description, pageAccessToken);
+            const result = await metaService.facebook.initVideoUpload(pageId, fileName, fileSize, title, description, pageAccessToken);
             res.json({ success: true, data: { ...result, message: "Upload session initialized" } });
         } catch (error: any) {
             res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
@@ -169,6 +191,9 @@ export const facebookController = {
         }
     },
 
+    /**
+     * Upload video chunk
+     */
     uploadVideoChunk: async (req: Request, res: Response) => {
         try {
             const { uploadSessionId, chunkIndex, pageAccessToken, pageId } = req.body;
@@ -181,7 +206,7 @@ export const facebookController = {
                 });
             }
 
-            const result = await facebookService.uploadVideoChunk(pageId, uploadSessionId, chunk, pageAccessToken);
+            const result = await metaService.facebook.uploadVideoChunk(pageId, uploadSessionId, chunk, pageAccessToken);
             res.json({ success: true, data: { ...result, message: "Chunk uploaded successfully" } });
         } catch (error: any) {
             res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
@@ -191,12 +216,13 @@ export const facebookController = {
         }
     },
 
+    /**
+     * Finish video upload
+     */
     finishVideoUpload: async (req: Request, res: Response) => {
         try {
             const { pageId } = req.params;
-
             const { uploadSessionId, pageAccessToken, pageId: bodyPageId } = req.body;
-
             const finalPageId = pageId || bodyPageId;
 
             if (!uploadSessionId || !pageAccessToken || !finalPageId) {
@@ -206,7 +232,7 @@ export const facebookController = {
                 });
             }
 
-            const result = await facebookService.finishVideoUpload(finalPageId, uploadSessionId, pageAccessToken);
+            const result = await metaService.facebook.finishVideoUpload(finalPageId, uploadSessionId, pageAccessToken);
             res.json({ success: true, data: { ...result, message: "Video uploaded and published successfully" } });
         } catch (error: any) {
             res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
@@ -216,6 +242,9 @@ export const facebookController = {
         }
     },
 
+    /**
+     * Publish to Instagram
+     */
     publishToInstagram: async (req: Request, res: Response) => {
         try {
             const { pageId, imageUrl, videoUrl, mediaType, caption, pageAccessToken } = req.body;
@@ -234,7 +263,7 @@ export const facebookController = {
                 });
             }
 
-            const result = await instagramPostsService.publishToInstagram(pageId, imageUrl, videoUrl, mediaType, caption, pageAccessToken);
+            const result = await metaService.instagram.publishToInstagram(pageId, imageUrl, videoUrl, mediaType, caption, pageAccessToken);
             res.json({ success: true, data: { id: result?.id, message: "Published to Instagram successfully" } });
         } catch (error: any) {
             res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({

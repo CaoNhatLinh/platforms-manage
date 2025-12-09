@@ -5,7 +5,7 @@
 
 import { metaService } from '../services/platforms/meta';
 import { googleService } from '../services/platforms/google/google.service';
-import { postMapper } from '../mappers/post.mapper';
+import { postMapper } from '../services/mappers/post.mapper';
 import { postsRepository } from '../repositories/posts.repository';
 import { PostDTO } from '../types/dtos';
 import { SocialAccount } from '../types';
@@ -96,7 +96,22 @@ export class PostsHandler {
             }
 
             if (rawPost) {
-                return postMapper.toDTO(rawPost, platform, account);
+                // Merge raw post with account info for mapper
+                const enrichedPost = {
+                    ...rawPost,
+                    platform,
+                    accountId: account.id,
+                    accountName: account.name,
+                    account: {
+                        id: account.id,
+                        name: account.name,
+                        avatarUrl: account.avatar,
+                        providerId: account.providerId
+                    },
+                    userId: account.userId || '',
+                    socialAccountIds: [account.id]
+                };
+                return postMapper.toDTO(enrichedPost);
             }
         } catch (error) {
             console.error(`Error fetching post ${postId}:`, error);
@@ -129,7 +144,23 @@ export class PostsHandler {
             try {
                 const rawPosts = await this.fetchPlatformPosts(account);
                 const platform = this.getPlatformFromProvider(account.provider);
-                return rawPosts.map(post => postMapper.toDTO(post, platform, account));
+                return rawPosts.map(post => {
+                    const enrichedPost = {
+                        ...post,
+                        platform,
+                        accountId: account.id,
+                        accountName: account.name,
+                        account: {
+                            id: account.id,
+                            name: account.name,
+                            avatarUrl: account.avatar,
+                            providerId: account.providerId
+                        },
+                        userId: account.userId || '',
+                        socialAccountIds: [account.id]
+                    };
+                    return postMapper.toDTO(enrichedPost);
+                });
             } catch (error) {
                 console.error(`Failed to fetch posts for account ${account.name}:`, error);
                 return [];
