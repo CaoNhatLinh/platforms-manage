@@ -2,7 +2,7 @@ import { Response } from 'express';
 import { AuthenticatedRequest } from '../../types';
 import { ERROR_MESSAGES, HTTP_STATUS, POST_STATUS } from '../../constants';
 import { socialAccountsService } from '../../services/socialAccounts.service';
-import { facebookMediaService } from '../../services/platforms/facebook/media.service';
+import { facebookReelsService } from '../../services/platforms/facebook/reels.service';
 import { instagramService } from '../../services/platforms/instagram/instagram.service';
 import { draftsRepository } from '../../repositories/drafts.repository';
 import { postsRepository } from '../../repositories/posts.repository';
@@ -43,7 +43,7 @@ const processReelForPlatform = async (
                 ? Math.floor(new Date(reel.scheduledTime).getTime() / 1000)
                 : undefined;
 
-            await facebookMediaService.publishFacebookReel(
+            await facebookReelsService.publishFromUrl(
                 account.providerId,
                 reel.videoUrl,
                 reel.description || reel.title,

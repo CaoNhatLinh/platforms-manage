@@ -2,6 +2,7 @@ import axios from 'axios';
 import { BASE_URL, handleFacebookError } from './common';
 
 import { facebookMediaService } from './media.service';
+import { facebookReelsService } from './reels.service';
 
 export const facebookPostService = {
 
@@ -157,7 +158,7 @@ export const facebookPostService = {
 
             if (videoUrl) {
                 if (isReel) {
-                    return await facebookMediaService.publishFacebookReel(pageId, videoUrl, message, accessToken, scheduledPublishTime, reelTitle);
+                    return await facebookReelsService.publishFromUrl(pageId, videoUrl, message, accessToken, scheduledPublishTime, reelTitle);
                 }
                 return await facebookMediaService.publishVideoFromUrl(pageId, videoUrl, message, accessToken, scheduledPublishTime);
             }
