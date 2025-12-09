@@ -1,4 +1,4 @@
-import { db } from '../config/firebase';
+import { db } from '../config/firebase.config';
 import { Timestamp } from 'firebase-admin/firestore';
 import { COLLECTIONS } from '../constants';
 import { SocialAccount } from '../types';

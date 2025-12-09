@@ -5,7 +5,7 @@ import { draftsController } from '../controllers/posts/drafts.controller';
 import { facebookPostsController } from '../controllers/posts/facebook.posts.controller';
 import { scheduledPostsController } from '../controllers/posts/scheduledPosts.controller';
 import { verifyToken } from '../middlewares/auth.middleware';
-import { validatePublishRules } from '../middlewares/postValidation.middleware';
+import { validatePublishRules } from '../middlewares/validation.middleware';
 import { bulkReelsController } from '../controllers/posts/bulkReels.controller';
 const router = Router();
 

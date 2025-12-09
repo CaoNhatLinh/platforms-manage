@@ -1,5 +1,5 @@
 import app from './app';
-import { config } from './config/env';
+import { config } from './config/app.config';
 import { schedulerService } from './services/core/scheduler.service';
 
 const PORT = config.port;

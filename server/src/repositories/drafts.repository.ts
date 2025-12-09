@@ -1,4 +1,4 @@
-import { db } from '../config/firebase';
+import { db } from '../config/firebase.config';
 import { Timestamp } from 'firebase-admin/firestore';
 
 export type DraftType = 'post' | 'reel' | 'story';
@@ -50,7 +50,7 @@ export class DraftsRepository {
       let query: FirebaseFirestore.Query = this.collection
         .where('userId', '==', userId);
 
-      
+
       if (type) {
         query = query.where('type', '==', type);
       }

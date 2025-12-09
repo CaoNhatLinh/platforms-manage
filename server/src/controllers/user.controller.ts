@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../types';
 import { ERROR_MESSAGES, HTTP_STATUS } from '../constants';
-import { auth, db } from '../config/firebase';
+import { auth, db } from '../config/firebase.config';
 import { UserProfileDTO, UserPreferencesDTO, ApiResponse } from '../types/dtos';
 import { socialAccountsService } from '../services/socialAccounts.service';
 import { facebookService } from '../services/platforms/meta/facebook';

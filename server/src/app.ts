@@ -1,4 +1,4 @@
-import { config } from './config/env';
+import { config } from './config/app.config';
 import express from 'express';
 import cors from 'cors';
 import authRoutes from './routes/auth.routes';
@@ -12,7 +12,7 @@ import aiRoutes from './routes/ai.routes';
 
 import storiesRoutes from './routes/stories.routes';
 import calendarRoutes from './routes/calendar.routes';
-import { errorHandler } from './middlewares/errorHandler';
+import { errorHandler } from './middlewares/error.middleware';
 
 const app = express();
 

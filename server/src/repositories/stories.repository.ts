@@ -1,4 +1,4 @@
-import { db } from '../config/firebase';
+import { db } from '../config/firebase.config';
 import { Timestamp } from 'firebase-admin/firestore';
 
 
@@ -6,9 +6,9 @@ export interface ScheduledStory {
     id: string;
     userId: string;
     mediaUrls: string[];
-    thumbnailUrl?: string; 
-    socialAccountIds: string[]; 
-    
+    thumbnailUrl?: string;
+    socialAccountIds: string[];
+
     facebookTargets?: string[];
     instagramTargets?: string[];
     status: 'scheduled' | 'failed';
@@ -20,7 +20,7 @@ export interface ScheduledStory {
 export class StoriesRepository {
     private collection = db.collection('scheduledStories');
 
-    
+
 
     async createStory(storyData: Omit<ScheduledStory, 'id' | 'createdAt' | 'updatedAt'>): Promise<ScheduledStory> {
         try {
@@ -107,7 +107,7 @@ export class StoriesRepository {
         }
     }
 
-    
+
 
     private mapToEntity(data: any): ScheduledStory {
         return {

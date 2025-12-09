@@ -1,15 +1,15 @@
 import { SocialAccountsRepository } from '../repositories/socialAccounts.repository';
 import { SocialAccount } from '../types';
 import axios from 'axios';
-import { config } from '../config/env';
+import { config } from '../config/app.config';
 import { META_GRAPH_API, GOOGLE_API } from '../constants/api.constants';
 
 export class SocialAccountsService {
   private repository = new SocialAccountsRepository();
 
-  
 
-  
+
+
   async connectFacebookAccountWithCode(
     userId: string,
     authorizationCode: string
@@ -35,7 +35,7 @@ export class SocialAccountsService {
     }
   }
 
-  
+
   async connectFacebookAccount(
     userId: string,
     userAccessToken: string
@@ -116,9 +116,9 @@ export class SocialAccountsService {
     }
   }
 
-  
 
-  
+
+
   async connectGoogleAccountWithCode(
     userId: string,
     authorizationCode: string
@@ -148,7 +148,7 @@ export class SocialAccountsService {
     }
   }
 
-  
+
   async fetchAndSaveGoogleAccounts(
     userId: string,
     accessToken: string,
@@ -209,7 +209,7 @@ export class SocialAccountsService {
     }
   }
 
-  
+
   async connectGoogleAccount(
     userId: string,
     authorizationCode: string
@@ -238,7 +238,7 @@ export class SocialAccountsService {
     }
   }
 
-  
+
   async refreshGoogleToken(accountId: string): Promise<void> {
     const account = await this.repository.getSocialAccountById(accountId);
     if (!account || account.provider !== 'google_business' || !account.refreshToken) {
@@ -269,7 +269,7 @@ export class SocialAccountsService {
     }
   }
 
-  
+
   async ensureValidGoogleToken(accountId: string): Promise<string> {
     const account = await this.repository.getSocialAccountById(accountId);
     if (!account || account.provider !== 'google_business') {
@@ -289,14 +289,14 @@ export class SocialAccountsService {
     return account.accessToken;
   }
 
-  
 
-  
+
+
   async getUserSocialAccounts(userId: string): Promise<SocialAccount[]> {
     return this.repository.getSocialAccountsByUserId(userId);
   }
 
-  
+
   async disconnectSocialAccount(userId: string, accountId: string): Promise<void> {
     const account = await this.repository.getSocialAccountById(accountId);
     if (!account || account.userId !== userId) {

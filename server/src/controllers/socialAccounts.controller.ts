@@ -2,15 +2,15 @@ import { Response, Request } from 'express';
 import { AuthenticatedRequest } from '../types';
 import { socialAccountsService } from '../services/socialAccounts.service';
 import { ERROR_MESSAGES, HTTP_STATUS } from '../constants';
-import { config } from '../config/env';
+import { config } from '../config/app.config';
 import { accountHealthService } from '../services/health/accountHealth.service';
 import { AccountHealthDTO, ApiResponse } from '../types/dtos';
 import { FACEBOOK_OAUTH, GOOGLE_API } from '../constants/api.constants';
 
 export const socialAccountsController = {
-  
 
-  
+
+
   initiateFacebookAuth: async (req: Request, res: Response) => {
     try {
       const { userId, state } = req.query;
@@ -46,7 +46,7 @@ export const socialAccountsController = {
     }
   },
 
-  
+
   handleFacebookCallback: async (req: Request, res: Response) => {
     try {
       const { code, state, error, error_description } = req.query;
@@ -75,7 +75,7 @@ export const socialAccountsController = {
     }
   },
 
-  
+
   connectFacebook: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;
@@ -108,9 +108,9 @@ export const socialAccountsController = {
     }
   },
 
-  
 
-  
+
+
   initiateGoogleAuth: async (req: Request, res: Response) => {
     try {
       const { userId, state } = req.query;
@@ -144,7 +144,7 @@ export const socialAccountsController = {
     }
   },
 
-  
+
   handleGoogleCallback: async (req: Request, res: Response) => {
     try {
       const { code, state, error } = req.query;
@@ -173,7 +173,7 @@ export const socialAccountsController = {
     }
   },
 
-  
+
   connectGoogle: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;
@@ -206,7 +206,7 @@ export const socialAccountsController = {
     }
   },
 
-  
+
   refreshGoogleToken: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { accountId } = req.params;
@@ -230,9 +230,9 @@ export const socialAccountsController = {
     }
   },
 
-  
 
-  
+
+
   getAccounts: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;
@@ -253,7 +253,7 @@ export const socialAccountsController = {
     }
   },
 
-  
+
   disconnectAccount: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;
@@ -285,9 +285,9 @@ export const socialAccountsController = {
     }
   },
 
-  
 
-  
+
+
   checkAllAccountsHealth: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;
@@ -320,7 +320,7 @@ export const socialAccountsController = {
     }
   },
 
-  
+
   checkAccountHealth: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;
@@ -359,7 +359,7 @@ export const socialAccountsController = {
     }
   },
 
-  
+
   validateAccount: async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.uid;

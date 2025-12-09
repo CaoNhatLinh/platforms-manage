@@ -1,5 +1,5 @@
 import { Response, NextFunction } from 'express';
-import { auth } from '../config/firebase';
+import { auth } from '../config/firebase.config';
 import { AuthenticatedRequest } from '../types';
 import { ERROR_MESSAGES, HTTP_STATUS } from '../constants';
 

@@ -1,4 +1,4 @@
-import { db } from '../config/firebase';
+import { db } from '../config/firebase.config';
 import { Timestamp } from 'firebase-admin/firestore';
 import { PostDTO } from '../types/dtos';
 
@@ -90,8 +90,8 @@ export class PostsRepository {
                 updateData.errorMessage = errorMessage;
             }
 
-            
-            
+
+
             if (status === 'PUBLISHED') {
                 await this.collection.doc(postId).delete();
             } else {
@@ -107,7 +107,7 @@ export class PostsRepository {
             await this.collection.doc(postId).update({
                 scheduledTime: Timestamp.fromDate(newTime),
                 updatedAt: Timestamp.now(),
-                status: 'SCHEDULED', 
+                status: 'SCHEDULED',
                 errorMessage: null
             });
         } catch (error: any) {
