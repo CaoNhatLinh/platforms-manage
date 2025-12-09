@@ -1,0 +1,36 @@
+import { Router } from 'express';
+import { socialAccountsController } from '../controllers/socialAccounts.controller';
+import { verifyToken } from '../middlewares/auth.middleware';
+
+const router = Router();
+
+
+router.get('/auth/facebook', socialAccountsController.initiateFacebookAuth);
+router.get('/auth/facebook/callback', socialAccountsController.handleFacebookCallback);
+router.get('/auth/google', socialAccountsController.initiateGoogleAuth);
+router.get('/auth/google/callback', socialAccountsController.handleGoogleCallback);
+
+
+router.use(verifyToken);
+
+
+router.get('/', socialAccountsController.getAccounts);
+
+
+router.post('/connect/facebook', socialAccountsController.connectFacebook);
+
+
+router.post('/connect/google', socialAccountsController.connectGoogle);
+
+
+router.delete('/:accountId', socialAccountsController.disconnectAccount);
+
+
+router.post('/:accountId/refresh-google-token', socialAccountsController.refreshGoogleToken);
+
+
+router.get('/health', socialAccountsController.checkAllAccountsHealth);
+router.get('/:accountId/health', socialAccountsController.checkAccountHealth);
+router.post('/:accountId/validate', socialAccountsController.validateAccount);
+  
+export default router;
