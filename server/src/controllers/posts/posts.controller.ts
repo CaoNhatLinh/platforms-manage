@@ -6,7 +6,7 @@ import { postMapper } from '../../mappers/post.mapper';
 import { PaginatedResponse } from '../../types/dtos';
 import { socialAccountsService } from '../../services/socialAccounts.service';
 import { postsAggregatorService } from '../../services/platforms/postsAggregator.service';
-import { singlePostFetcher } from '../../services/helpers/singlePostFetcher';
+import { postsHandler } from '../../handlers/posts.handler';
 import { postsRepository } from '../../repositories/posts.repository';
 
 export const postsController = {
@@ -184,59 +184,8 @@ export const postsController = {
             const { id } = req.params;
             const accounts = await socialAccountsService.getUserSocialAccounts(userId);
 
-            let result = { postData: null as any, found: false };
-
-            if (id.startsWith('fb_')) {
-                const parts = id.split('_');
-                if (parts.length >= 3) {
-                    const pageId = parts[1];
-                    const postId = parts.slice(1).join('_');
-                    const account = accounts.find((acc: any) => acc.providerId === pageId && acc.provider === 'facebook_page');
-
-                    if (account) {
-                        result = await singlePostFetcher.fetchFacebookPost(postId, account, userId);
-                    }
-                }
-            } else if (id.startsWith('ig_')) {
-                const mediaId = id.replace('ig_', '');
-                const instagramAccounts = accounts.filter((acc: any) => acc.provider === 'instagram_business');
-                result = await singlePostFetcher.fetchInstagramPost(mediaId, instagramAccounts, userId);
-            } else if (id.startsWith('google_')) {
-                const name = id.replace('google_', '');
-                const locationMatch = name.match(/(accounts\/[^/]+\/locations\/[^/]+)\/localPosts/);
-
-                if (locationMatch) {
-                    const locationName = locationMatch[1];
-                    const account = accounts.find((acc: any) => acc.providerId === locationName && acc.provider === 'google_business');
-
-                    if (account) {
-                        result = await singlePostFetcher.fetchGooglePost(name, account, userId);
-                    }
-                }
-            } else {
-                const firebasePost = await postsRepository.getPostById(id);
-                if (firebasePost && firebasePost.userId === userId) {
-                    result = {
-                        postData: {
-                            id: firebasePost.id,
-                            content: firebasePost.content,
-                            message: firebasePost.content,
-                            mediaUrl: firebasePost.mediaUrls?.[0],
-                            mediaUrls: firebasePost.mediaUrls,
-                            thumbnailUrl: firebasePost.mediaUrls?.[0],
-                            link: firebasePost.link,
-                            platform: firebasePost.platform,
-                            status: firebasePost.status,
-                            createdAt: firebasePost.createdAt,
-                            scheduledTime: firebasePost.scheduledTime,
-                            isReel: firebasePost.isReel,
-                            reelTitle: firebasePost.reelTitle,
-                            socialAccountIds: firebasePost.socialAccountIds
-                        },
-                        found: true
-                    };
-                }
-            }
+            // Use postsHandler.getPostWithDetails which handles all platforms
+            const result = await postsHandler.getPostWithDetails(id, accounts, userId);
 
             if (!result.found || !result.postData) {
                 return res.status(HTTP_STATUS.NOT_FOUND).json({

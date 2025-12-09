@@ -6,18 +6,6 @@
 import axios from 'axios';
 import { BASE_URL } from './common';
 
-// Forward reference - sẽ import từ posts service cho getPostWithInsights
-// Tạm thời giữ reference để tránh circular dependency
-let _getPost: any = null;
-let _getPostInsights: any = null;
-let _getVideoInsights: any = null;
-
-export const setPostServiceRef = (getPost: any, getPostInsights: any, getVideoInsights: any) => {
-    _getPost = getPost;
-    _getPostInsights = getPostInsights;
-    _getVideoInsights = getVideoInsights;
-};
-
 export const facebookInsightsService = {
     /**
      * Lấy engagement metrics của post
@@ -125,8 +113,6 @@ export const facebookInsightsService = {
 
     /**
      * Lấy insights cho Facebook Video/Reel
-     * @param videoId - ID của video
-     * @param accessToken - Access token
      */
     getVideoInsights: async (videoId: string, accessToken: string) => {
         try {
@@ -146,7 +132,6 @@ export const facebookInsightsService = {
                 }
             });
 
-            // Parse response thành object
             const insightsData: Record<string, any> = {};
             for (const item of response.data.data || []) {
                 insightsData[item.name] = item.values?.[0]?.value ?? 0;
@@ -161,21 +146,17 @@ export const facebookInsightsService = {
 
     /**
      * Lấy chi tiết post với đầy đủ engagement và insights
-     * Convenience method kết hợp getPost, getPostEngagement, getPostInsights
      */
-    getPostWithInsights: async (postId: string, accessToken: string, isVideo = false, getPostFn?: any) => {
+    getPostWithInsights: async (postId: string, accessToken: string, isVideo = false) => {
         try {
             // Import động để tránh circular dependency
             const { facebookPostService } = await import('./posts.service');
 
-            // Lấy basic post data với engagement
             const postData = await facebookPostService.getPost(postId, accessToken);
             if (!postData) return null;
 
-            // Lấy insights
             let insights = await facebookInsightsService.getPostInsights(postId, accessToken);
 
-            // Nếu là video, lấy thêm video insights
             if (isVideo) {
                 const videoInsights = await facebookInsightsService.getVideoInsights(postId, accessToken);
                 if (videoInsights) {
@@ -183,7 +164,6 @@ export const facebookInsightsService = {
                 }
             }
 
-            // Extract reactions breakdown
             const reactions = {
                 like: postData.reactions_like?.summary?.total_count || 0,
                 love: postData.reactions_love?.summary?.total_count || 0,
