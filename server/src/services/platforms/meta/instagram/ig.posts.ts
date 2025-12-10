@@ -7,7 +7,7 @@ import axios from 'axios';
 import { BASE_URL, waitForContainer, getIgUserIdFromPage, isLikelyIgUserId } from './ig.common';
 import { instagramMediaService } from './ig.media';
 import { handleMetaError } from '../common/meta.error';
-import { RawPost } from '../../postsAggregator.service';
+import { RawPost } from '../../../orchestrators/aggregator.orchestrator';
 import { isVideoUrl } from '../../../../utils/media.utils';
 
 export const instagramPostsService = {

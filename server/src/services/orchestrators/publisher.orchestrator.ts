@@ -1,9 +1,14 @@
-import { facebookService } from './meta/facebook';
-import { googleService } from './google/google.service';
+/**
+ * Publisher Orchestrator
+ * Handles cross-platform publishing logic
+ */
+
+import { facebookService } from '../platforms/meta/facebook';
+import { googleService } from '../platforms/google/google.service';
 import { SocialAccountsRepository } from '../../repositories/socialAccounts.repository';
 import { validateFacebookPost, validateInstagramPost, validateGooglePost } from '../../utils/postValidators';
 import { PLATFORM_NAMES, POST_STATUS, ERROR_MESSAGES } from '../../constants';
-import { instagramPostsService } from './meta/instagram';
+import { instagramPostsService } from '../platforms/meta/instagram';
 import { postsRepository } from '../../repositories/posts.repository';
 
 export interface PostPayload {

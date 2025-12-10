@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../types';
 import { HTTP_STATUS, ERROR_MESSAGES } from '../constants';
-import { postsAggregatorService } from '../services/platforms/postsAggregator.service';
+import { postsAggregatorService } from '../services/orchestrators/aggregator.orchestrator';
 import { storiesRepository } from '../repositories/stories.repository';
 import { socialAccountsService } from '../services/socialAccounts.service';
 import { facebookStoriesService } from '../services/platforms/meta/facebook/stories.service';

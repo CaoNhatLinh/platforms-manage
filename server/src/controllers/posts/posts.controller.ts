@@ -1,11 +1,11 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../../types';
-import { postProcessor } from '../../services/platforms/publisher.service';
+import { postProcessor } from '../../services/orchestrators/publisher.orchestrator';
 import { ERROR_MESSAGES, HTTP_STATUS } from '../../constants';
 import { postMapper } from '../../mappers/post.mapper';
 import { PaginatedResponse } from '../../types/dtos';
 import { socialAccountsService } from '../../services/socialAccounts.service';
-import { postsAggregatorService } from '../../services/platforms/postsAggregator.service';
+import { postsAggregatorService } from '../../services/orchestrators/aggregator.orchestrator';
 import { postsHandler } from '../../handlers/posts.handler';
 import { postsRepository } from '../../repositories/posts.repository';
 

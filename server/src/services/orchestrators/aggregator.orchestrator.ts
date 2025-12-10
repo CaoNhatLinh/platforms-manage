@@ -1,6 +1,11 @@
-import { facebookService } from './meta/facebook';
-import { instagramPostsService } from './meta/instagram';
-import { googleService } from './google/google.service';
+/**
+ * Aggregator Orchestrator
+ * Handles cross-platform post aggregation
+ */
+
+import { facebookService } from '../platforms/meta/facebook';
+import { instagramPostsService } from '../platforms/meta/instagram';
+import { googleService } from '../platforms/google/google.service';
 import { postsRepository } from '../../repositories/posts.repository';
 
 export interface AggregatedPostsOptions {
