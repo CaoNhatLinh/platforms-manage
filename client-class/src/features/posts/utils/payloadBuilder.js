@@ -1,5 +1,5 @@
 
-import { convertToPlatformFormat } from '@/utils/socialTextConverter';
+import { convertToPlatformFormat } from '@/common/utils';
 const cleanObject = (obj) => {
     const cleaned = {};
     Object.keys(obj).forEach(key => {
@@ -51,7 +51,7 @@ export const buildPostPayload = (state) => {
     const platformSpecific = buildPlatformSpecific(facebookData, instagramData, googleData);
     return cleanObject({
         platform: 'both',
-        draftId: state.draftId, 
+        draftId: state.draftId,
         scheduleTime: scheduleTime || null,
         isReel: isReel || false,
         isStory: isStory || false,
@@ -77,6 +77,7 @@ export const buildDraftPayload = (state) => {
         platform: 'both',
         scheduleTime: scheduleTime || null,
         isReel: state.isReel || false,
+        isStory: state.isStory || false,
         reelTitle: state.reelTitle || '',
         socialAccountIds: state.selectedAccountIds || state.selectedAccounts,
         content: originalData.text,

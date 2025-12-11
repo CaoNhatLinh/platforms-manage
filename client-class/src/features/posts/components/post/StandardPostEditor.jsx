@@ -3,7 +3,7 @@ import BaseEditor from './BaseEditor';
 import GoogleOptions from './GoogleOptions';
 import LinkInput from './LinkInput';
 import PlatformWarnings from './PlatformWarnings';
-import { PLATFORM_TABS } from '@/constants/posts';
+import { PLATFORM_TABS } from '@/common/constants/platforms';
 import PlatformTabs from './PlatformTabs';
 class StandardPostEditor extends React.Component {
     render() {

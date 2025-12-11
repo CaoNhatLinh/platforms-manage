@@ -1,7 +1,7 @@
 import React from 'react';
 import { Upload, X, Plus, Link as LinkIcon } from 'lucide-react';
 import PlatformTabs from './PlatformTabs';
-import { PLATFORM_TABS } from '@/constants/posts';
+import { PLATFORM_TABS } from '@/common/constants/platforms';
 import StoryMediaList from './StoryMediaList';
 import { toast } from 'react-hot-toast';
 import UrlInputModal from './UrlInputModal';
@@ -15,7 +15,8 @@ class StoryEditor extends React.Component {
         this.fileInputRef = React.createRef();
         this.state = {
             showUrlInput: false,
-            urlInputValue: ''
+            urlInputValue: '',
+            urlMediaType: 'video'
         };
     }
 
@@ -27,7 +28,7 @@ class StoryEditor extends React.Component {
         const { media, setMedia } = this.props;
         const files = Array.from(e.target.files || []);
 
-        
+
         const validFiles = files.filter(f => f.type.startsWith('video/') || f.type.startsWith('image/'));
 
         if (files.length !== validFiles.length) {
@@ -47,7 +48,7 @@ class StoryEditor extends React.Component {
         const updatedMedia = [...(media || []), ...newMedia];
         setMedia(updatedMedia);
 
-        e.target.value = ''; 
+        e.target.value = '';
     };
 
     handleRemoveMedia = (index) => {
@@ -71,7 +72,7 @@ class StoryEditor extends React.Component {
 
         return (
             <div className="flex-1 flex flex-col bg-white h-full overflow-hidden relative">
-                {}
+                { }
                 <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50/50">
                     <PlatformTabs
                         tabs={STORY_TABS}
@@ -98,11 +99,11 @@ class StoryEditor extends React.Component {
                     </div>
                 </div>
 
-                {}
+                { }
                 <div className="flex-1 overflow-y-auto p-4">
                     <div className="max-w-2xl mx-auto flex flex-col gap-6">
 
-                        {}
+                        { }
                         <input
                             ref={this.fileInputRef}
                             type="file"
@@ -112,7 +113,7 @@ class StoryEditor extends React.Component {
                             onChange={this.handleFileSelect}
                         />
 
-                        {}
+                        { }
                         {(!media || media.length === 0) ? (
                             <div className="text-center py-10 text-slate-500">
                                 <div className="mb-2">
@@ -137,18 +138,18 @@ class StoryEditor extends React.Component {
                     onClose={() => this.setState({ showUrlInput: false })}
                     urlValue={urlInputValue}
                     setUrlValue={(val) => this.setState({ urlInputValue: val })}
-                    mediaType="video"
-                    setMediaType={() => { }} 
+                    mediaType={this.state.urlMediaType}
+                    setMediaType={(val) => this.setState({ urlMediaType: val })}
                     onAdd={() => {
-                        const url = urlInputValue;
+                        const { urlInputValue: url, urlMediaType } = this.state;
                         if (!url) return;
 
                         const newMediaItem = {
                             id: `media-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
                             file: null,
                             url: url,
-                            type: 'video',
-                            resource_type: 'video',
+                            type: urlMediaType,
+                            resource_type: urlMediaType,
                         };
 
                         const updatedMedia = [...(media || []), newMediaItem];

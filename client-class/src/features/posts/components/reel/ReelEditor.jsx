@@ -1,6 +1,6 @@
 import React from 'react';
 import { Plus, Trash2, Video, Upload, Link as LinkIcon, ChevronDown, Calendar as CalendarIcon } from 'lucide-react';
-import { postsService } from '@/services/postsService';
+import { postsService } from '@/common/services/postsService';
 import { toast } from 'react-hot-toast';
 import UrlInputModal from '../post/UrlInputModal';
 
@@ -70,14 +70,14 @@ class ReelEditor extends React.Component {
         return now.toISOString().slice(0, 16);
     };
 
-    // Helper: Lấy suffix ID cho mỗi platform
+    // Helper: Get suffix ID for each platform
     getIdSuffix = (baseId, platform) => {
         if (platform === 'facebook') return baseId + '_fb';
         if (platform === 'instagram') return baseId + '_ig';
         return baseId;
     };
 
-    // Helper: Lấy base ID từ platform ID (convert to string)
+    // Helper: Get base ID from platform ID (convert to string)
     getBaseId = (platformId) => {
         return String(platformId).replace(/_fb$|_ig$/, '');
     };
@@ -248,13 +248,13 @@ class ReelEditor extends React.Component {
             const newReelsByTab = { ...prev.reelsByTab };
 
             if (activeTab === 'original') {
-                // Xóa ở Original → xóa ở tất cả tabs
+                // Delete in Original -> delete in all tabs
                 const baseId = this.getBaseId(reelId);
                 newReelsByTab.original = newReelsByTab.original.filter(r => r.id !== baseId && r.id !== reelId);
                 newReelsByTab.facebook = newReelsByTab.facebook.filter(r => r.id !== baseId + '_fb');
                 newReelsByTab.instagram = newReelsByTab.instagram.filter(r => r.id !== baseId + '_ig');
             } else {
-                // Xóa ở platform tab → chỉ xóa ở tab đó
+                // Delete in platform tab -> only delete in that tab
                 newReelsByTab[activeTab] = (newReelsByTab[activeTab] || []).filter(r => r.id !== reelId);
             }
 
@@ -421,21 +421,21 @@ class ReelEditor extends React.Component {
             return;
         }
 
-        // Kiểm tra videos đang upload
+        // Check videos currently uploading
         const hasIncompleteUploads = reels.some(r => r.progress < 100);
         if (hasIncompleteUploads) {
             toast.error('Please wait for all videos to finish uploading');
             return;
         }
 
-        // Kiểm tra reels thiếu title
+        // Check reels missing a title
         const hasInvalidReels = reels.some(r => !r.title || !r.url);
         if (hasInvalidReels) {
             toast.error('All reels must have a title');
             return;
         }
 
-        // Kiểm tra reels được chọn schedule nhưng chưa có thời gian
+        // Check reels selected for schedule but missing scheduled time
         const reelsWithMissingScheduleTime = reels.filter(
             r => r.scheduleOption === 'schedule' && !r.scheduledTime
         );

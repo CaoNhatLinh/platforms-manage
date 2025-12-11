@@ -1,13 +1,17 @@
-import React, { Component } from 'react';
+﻿import React, { Component } from 'react';
 import {
     X, Eye, MousePointer, Link2, UserPlus, ThumbsUp, MessageCircle, Share2,
-    Loader2, Bookmark, Heart, Send, Smile, Image as ImageIcon, Gift,
-    MoreHorizontal, Globe, Camera, Search, BarChart2, PieChart, Info,
-    Calendar as CalendarIcon, Clock, Edit2, Copy, Trash2, Share
+    Loader2, Search, BarChart2, Info,
+    Calendar as CalendarIcon, Clock, Edit2, Copy, Trash2, Share,
+    MoreHorizontal, Camera, Image as ImageIcon, ChevronLeft, ChevronRight, Globe, Smile
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { postsService } from '@/services/postsService';
-import { FACEBOOK_REACTION_ICONS, getTopReactions } from '@/constants/facebookReactions';
+import { postsService } from '@/common/services/postsService';
+import { FACEBOOK_REACTION_ICONS } from '@/common/constants/reactions';
+import { PostDetailSkeleton } from '@/components/Skeleton/PostSkeleton';
+import Preview from '@/features/posts/components/Preview';
+import MediaLightbox from '@/components/MediaLightbox';
+
 class PostDetailModal extends Component {
     constructor(props) {
         super(props);
@@ -20,12 +24,40 @@ class PostDetailModal extends Component {
             showShareModal: false,
             showEditDateModal: false,
             showActionsMenu: false,
-            commentText: ''
+            commentText: '',
+            activeMediaIndex: 0,
+            lightboxOpen: false
         };
     }
     toggleEmojiPicker = () => this.setState(prev => ({ showEmojiPicker: !prev.showEmojiPicker }));
     toggleShareModal = () => this.setState(prev => ({ showShareModal: !prev.showShareModal }));
     toggleEditDateModal = () => this.setState(prev => ({ showEditDateModal: !prev.showEditDateModal }));
+    handlePrevMedia = (e) => {
+        e?.stopPropagation();
+        const mediaLength = (this.state.fullPost || this.props.post).media?.length || 0;
+        if (mediaLength <= 1) return;
+        this.setState(prev => ({
+            activeMediaIndex: prev.activeMediaIndex === 0 ? mediaLength - 1 : prev.activeMediaIndex - 1
+        }));
+    };
+
+    handleNextMedia = (e) => {
+        e?.stopPropagation();
+        const mediaLength = (this.state.fullPost || this.props.post).media?.length || 0;
+        if (mediaLength <= 1) return;
+        this.setState(prev => ({
+            activeMediaIndex: prev.activeMediaIndex === mediaLength - 1 ? 0 : prev.activeMediaIndex + 1
+        }));
+    };
+
+    openLightbox = (index = 0) => {
+        this.setState({ lightboxOpen: true, activeMediaIndex: index });
+    };
+
+    closeLightbox = () => {
+        this.setState({ lightboxOpen: false });
+    };
+
     renderShareModal = (displayPost) => {
         if (!this.state.showShareModal) return null;
         return (
@@ -187,21 +219,19 @@ class PostDetailModal extends Component {
         </div>
     );
     renderInstagramOverview = (displayPost, fullPost, loading) => {
+        if (loading && !fullPost) {
+            return <PostDetailSkeleton platform="instagram" />;
+        }
         return (
-            <div className="w-[65%] p-6 overflow-y-auto bg-white scrollbar-thin">
+            <div className="w-[65%] h-full p-6 overflow-y-auto bg-white scrollbar-thin">
                 <h4 className="text-lg font-bold text-slate-900 mb-6">Overview</h4>
-                {loading && !fullPost && (
-                    <div className="flex justify-center py-12">
-                        <Loader2 className="animate-spin text-blue-600" size={32} />
-                    </div>
-                )}
                 {(!loading || fullPost) && (
                     <>
                         <div className="grid grid-cols-2 gap-4 mb-6">
                             <MetricCard
                                 icon={<Eye size={18} />}
                                 label="Views"
-                                value="0"
+                                value={fullPost?.insights?.views || 0}
                                 iconBg="bg-transparent"
                                 iconColor="text-slate-600"
                                 infoIcon
@@ -209,7 +239,7 @@ class PostDetailModal extends Component {
                             <MetricCard
                                 icon={<BarChart2 size={18} />}
                                 label="Reach"
-                                value="--"
+                                value={fullPost?.insights?.reach || "--"}
                                 iconBg="bg-transparent"
                                 iconColor="text-slate-600"
                                 infoIcon
@@ -217,7 +247,7 @@ class PostDetailModal extends Component {
                             <MetricCard
                                 icon={<MousePointer size={18} />}
                                 label="Interactions"
-                                value={(fullPost?.like_count || 0) + (fullPost?.comments_count || 0)}
+                                value={fullPost?.insights?.interactions || (fullPost?.like_count || 0) + (fullPost?.comments_count || 0)}
                                 iconBg="bg-transparent"
                                 iconColor="text-slate-600"
                                 infoIcon
@@ -225,7 +255,7 @@ class PostDetailModal extends Component {
                             <MetricCard
                                 icon={<UserPlus size={18} />}
                                 label="Follows"
-                                value="0"
+                                value={fullPost?.insights?.follows || 0}
                                 iconBg="bg-transparent"
                                 iconColor="text-slate-600"
                                 infoIcon
@@ -238,24 +268,24 @@ class PostDetailModal extends Component {
                                 </h5>
                             </div>
                             <div className="flex items-center gap-4 mb-6">
-                                <span className="text-4xl font-light text-slate-900">0</span>
+                                <span className="text-4xl font-light text-slate-900">{fullPost?.insights?.views || 0}</span>
                             </div>
                             <div className="flex gap-1 bg-slate-100 rounded-lg p-1 w-fit mb-4">
                                 <button
                                     onClick={() => this.setState({ viewsTab: 'total' })}
-                                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${this.state.viewsTab === 'total'
+                                    className={`px - 3 py - 1 text - xs font - medium rounded - md transition - colors ${this.state.viewsTab === 'total'
                                         ? 'bg-white text-slate-900 shadow-sm'
                                         : 'text-slate-600 hover:text-slate-900'
-                                        }`}
+                                        } `}
                                 >
                                     Total
                                 </button>
                                 <button
                                     onClick={() => this.setState({ viewsTab: 'followers' })}
-                                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${this.state.viewsTab === 'followers'
+                                    className={`px - 3 py - 1 text - xs font - medium rounded - md transition - colors ${this.state.viewsTab === 'followers'
                                         ? 'bg-white text-slate-900 shadow-sm'
                                         : 'text-slate-600 hover:text-slate-900'
-                                        }`}
+                                        } `}
                                 >
                                     Followers
                                 </button>
@@ -268,7 +298,7 @@ class PostDetailModal extends Component {
                             <h5 className="text-sm font-semibold text-slate-700 mb-4 flex items-center gap-1">
                                 Reach <Info size={12} className="text-slate-400" />
                             </h5>
-                            <div className="mb-2 text-xl font-bold">--</div>
+                            <div className="mb-2 text-xl font-bold">{fullPost?.insights?.reach || "--"}</div>
                             {this.renderDataUnavailable()}
                         </div>
                         <div className="mb-6">
@@ -282,7 +312,7 @@ class PostDetailModal extends Component {
                             <h5 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-1">
                                 Interactions <Info size={12} className="text-slate-400" />
                             </h5>
-                            <div className="text-2xl font-light mb-4">0</div>
+                            <div className="text-2xl font-light mb-4">{fullPost?.insights?.interactions || (fullPost?.like_count || 0) + (fullPost?.comments_count || 0)}</div>
                             <div className="grid grid-cols-4 gap-2">
                                 <div className="text-center">
                                     <p className="text-xs text-slate-500 mb-1">Likes</p>
@@ -298,7 +328,7 @@ class PostDetailModal extends Component {
                                 </div>
                                 <div className="text-center">
                                     <p className="text-xs text-slate-500 mb-1">Saves</p>
-                                    <p className="font-semibold">0</p>
+                                    <p className="font-semibold">{fullPost?.engagement?.totalSave || fullPost?.save_count || 0}</p>
                                 </div>
                             </div>
                         </div>
@@ -308,14 +338,12 @@ class PostDetailModal extends Component {
         );
     };
     renderFacebookOverview = (displayPost, fullPost, loading) => {
+        if (loading && !fullPost) {
+            return <PostDetailSkeleton platform="facebook" />;
+        }
         return (
-            <div className="w-[65%] p-6 overflow-y-auto bg-white scrollbar-thin">
+            <div className="w-[65%] h-full p-6 overflow-y-auto bg-white scrollbar-thin">
                 <h4 className="text-lg font-bold text-slate-900 mb-6">Overview</h4>
-                {loading && !fullPost && (
-                    <div className="flex justify-center py-12">
-                        <Loader2 className="animate-spin text-blue-600" size={32} />
-                    </div>
-                )}
                 {(!loading || fullPost) && (
                     <>
                         <div className="grid grid-cols-4 gap-2 mb-8">
@@ -323,92 +351,33 @@ class PostDetailModal extends Component {
                                 <p className="text-xs text-slate-500 font-medium mb-1 flex items-center gap-1">
                                     Views <Info size={12} />
                                 </p>
-                                <p className="text-2xl font-light text-slate-900">2</p>
+                                <p className="text-2xl font-light text-slate-900">{fullPost?.insights?.views || (fullPost?.insights?.impressions || 0)}</p>
                             </div>
                             <div className="flex flex-col">
                                 <p className="text-xs text-slate-500 font-medium mb-1 flex items-center gap-1">
                                     Interactions <Info size={12} />
                                 </p>
-                                <p className="text-2xl font-light text-slate-900">0</p>
+                                <p className="text-2xl font-light text-slate-900">{fullPost?.insights?.interactions || ((fullPost?.engagement?.totalReactions || 0) + (fullPost?.engagement?.totalComments || 0) + (fullPost?.engagement?.totalShares || 0))}</p>
                             </div>
                             <div className="flex flex-col">
                                 <p className="text-xs text-slate-500 font-medium mb-1 flex items-center gap-1">
                                     Link clicks <Info size={12} />
                                 </p>
-                                <p className="text-2xl font-light text-slate-900">--</p>
+                                <p className="text-2xl font-light text-slate-900">{fullPost?.insights?.clicks !== undefined ? fullPost?.insights?.clicks : "--"}</p>
                             </div>
                             <div className="flex flex-col">
                                 <p className="text-xs text-slate-500 font-medium mb-1 flex items-center gap-1">
                                     Follows <Info size={12} />
                                 </p>
-                                <p className="text-2xl font-light text-slate-900">0</p>
+                                <p className="text-2xl font-light text-slate-900">{fullPost?.insights?.follows || 0}</p>
                             </div>
-                        </div>
-                        <div className="bg-white rounded-lg p-6 border border-slate-200 mb-6 shadow-sm">
-                            <div className="flex items-center justify-between mb-4">
-                                <h5 className="text-sm font-semibold text-slate-700 flex items-center gap-1">
-                                    Views <Info size={12} className="text-slate-400" />
-                                </h5>
-                            </div>
-                            <div className="text-4xl font-light mb-4">2</div>
-                            <div className="flex gap-1 bg-slate-100 rounded-lg p-1 w-fit mb-6">
-                                <button className="px-3 py-1 text-xs font-medium bg-white text-slate-900 rounded-md shadow-sm">
-                                    Total
-                                </button>
-                                <button className="px-3 py-1 text-xs font-medium text-slate-600 hover:text-slate-900">
-                                    Followers
-                                </button>
-                            </div>
-                            <div className="h-48 relative border-b border-l border-slate-200 mb-4">
-                                <svg className="w-full h-full overflow-visible" preserveAspectRatio="none">
-                                    <line x1="0" y1="25%" x2="100%" y2="25%" stroke="#e2e8f0" strokeWidth="1" />
-                                    <line x1="0" y1="50%" x2="100%" y2="50%" stroke="#e2e8f0" strokeWidth="1" />
-                                    <line x1="0" y1="75%" x2="100%" y2="75%" stroke="#e2e8f0" strokeWidth="1" />
-                                    <polyline
-                                        points="0,100 50,100 100,100 150,50 200,50 250,50"
-                                        fill="none"
-                                        stroke="#3b82f6"
-                                        strokeWidth="2"
-                                    />
-                                    <polyline
-                                        points="0,80 50,80 80,40 150,40 200,20 250,20"
-                                        fill="none"
-                                        stroke="#cbd5e1"
-                                        strokeWidth="2"
-                                    />
-                                </svg>
-                                <div className="absolute -bottom-6 left-0 w-full flex justify-between text-[10px] text-slate-400">
-                                    <span>15m</span>
-                                    <span>4h</span>
-                                    <span>9h</span>
-                                    <span>16h</span>
-                                    <span>1d 6h</span>
-                                    <span>3d</span>
-                                </div>
-                            </div>
-                            <div className="flex items-center justify-center gap-6 text-xs text-slate-600 mt-8">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-3 h-0.5 bg-blue-500"></div>
-                                    <span>This post's views</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <div className="w-3 h-0.5 bg-slate-300"></div>
-                                    <span>Your typical post views</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="mb-8">
-                            <h5 className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-1">
-                                Viewers <Info size={12} className="text-slate-400" />
-                            </h5>
-                            <p className="text-2xl font-light text-slate-900">1</p>
                         </div>
                         {fullPost && (
                             <div className="bg-white rounded-lg p-6 border border-slate-200">
                                 <h5 className="text-sm font-semibold text-slate-700 mb-4 flex items-center gap-1">
                                     Interactions <Info size={12} className="text-slate-400" />
                                 </h5>
-                                <div className="text-2xl font-light mb-6">0</div>
+                                <div className="text-2xl font-light mb-6">{fullPost?.insights?.interactions || ((fullPost?.engagement?.totalReactions || 0) + (fullPost?.engagement?.totalComments || 0) + (fullPost?.engagement?.totalShares || 0))}</div>
                                 <div className="grid grid-cols-4 gap-4">
                                     <div>
                                         <p className="text-xs text-slate-500 mb-1 flex items-center gap-1">
@@ -442,296 +411,75 @@ class PostDetailModal extends Component {
             </div>
         );
     };
-    renderInstagramFeedPreview = (displayPost) => {
-        return (
-            <div className="w-[35%] border-l border-slate-200 p-4 overflow-y-auto bg-slate-50 scrollbar-thin">
-                <h4 className="text-lg font-bold text-slate-900 mb-4">Feed preview</h4>
-                <div className="bg-white border border-slate-200 rounded-sm overflow-hidden shadow-sm max-w-[400px] mx-auto">
-                    <div className="py-3 px-4 flex justify-center border-b border-slate-100">
-                        <span className="font-serif italic text-lg">Instagram</span>
-                    </div>
-                    <div className="p-3 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            {displayPost.account?.avatar ? (
-                                <img
-                                    src={displayPost.account.avatar}
-                                    alt={displayPost.account.name}
-                                    className="w-8 h-8 rounded-full border border-slate-200 object-cover"
-                                />
-                            ) : (
-                                <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center">
-                                    <span className="text-slate-500 font-semibold text-xs">
-                                        {displayPost.account?.name?.[0] || 'U'}
-                                    </span>
-                                </div>
-                            )}
-                            <div className="flex flex-col">
-                                <span className="text-sm font-semibold text-slate-900 leading-none">
-                                    {displayPost.account?.name?.toLowerCase().replace(/\s/g, '') || 'username'}
-                                </span>
-                                {displayPost.location && (
-                                    <span className="text-xs text-slate-500">{displayPost.location}</span>
-                                )}
-                            </div>
-                        </div>
-                        <MoreHorizontal size={20} className="text-slate-600" />
-                    </div>
-                    {(displayPost.mediaUrl || displayPost.thumbnailUrl) && (
-                        <div className="relative bg-slate-100 aspect-square">
-                            {displayPost.mediaType === 'video' || displayPost.isReel ? (
-                                <video
-                                    src={displayPost.mediaUrl}
-                                    poster={displayPost.thumbnailUrl}
-                                    className="w-full h-full object-cover"
-                                    controls
-                                    playsInline
-                                />
-                            ) : (
-                                <img
-                                    src={displayPost.mediaUrl || displayPost.thumbnailUrl}
-                                    alt="Post media"
-                                    className="w-full h-full object-cover"
-                                />
-                            )}
-                        </div>
-                    )}
-                    <div className="p-3">
-                        <div className="flex items-center justify-between mb-3">
-                            <div className="flex items-center gap-4">
-                                <Heart size={24} className="text-slate-800 hover:text-slate-500 cursor-pointer" />
-                                <MessageCircle size={24} className="text-slate-800 hover:text-slate-500 cursor-pointer" />
-                                <Send size={24} className="text-slate-800 hover:text-slate-500 cursor-pointer" />
-                            </div>
-                            <Bookmark size={24} className="text-slate-800 hover:text-slate-500 cursor-pointer" />
-                        </div>
-                        <div className="mb-2">
-                            <span className="text-sm font-semibold text-slate-900">
-                                {displayPost.like_count || 0} likes
-                            </span>
-                        </div>
-                        {displayPost.content && (
-                            <div className="text-sm mb-2">
-                                <span className="font-semibold mr-2 text-slate-900">
-                                    {displayPost.account?.name?.toLowerCase().replace(/\s/g, '') || 'username'}
-                                </span>
-                                <div className="text-slate-800 inline">{displayPost.content}</div>
-                            </div>
-                        )}
-                        <div className="text-[10px] text-slate-400 uppercase tracking-wide mb-3">
-                            {format(new Date(displayPost.createdAt), 'MMMM d')}
-                        </div>
-                    </div>
-                    <div className="border-t border-slate-100 p-3 flex items-center gap-3">
-                        <Smile size={24} className="text-slate-400" />
-                        <input
-                            type="text"
-                            placeholder="Add a comment..."
-                            className="flex-1 text-sm outline-none placeholder:text-slate-400"
-                            disabled
-                        />
-                        <span className="text-blue-500 text-sm font-semibold opacity-50">Post</span>
+    // Skeleton cho Feed Preview section
+    renderFeedPreviewSkeleton = () => (
+        <div className="w-[35%] border-l border-slate-200 p-4 overflow-y-auto bg-slate-50 scrollbar-thin">
+            <div className="h-6 w-32 bg-slate-200 rounded mb-4 animate-pulse"></div>
+            <div className="bg-white border border-slate-200 rounded-sm overflow-hidden shadow-sm max-w-[400px] mx-auto">
+                {/* Header skeleton */}
+                <div className="py-3 px-4 border-b border-slate-100">
+                    <div className="h-5 w-24 bg-slate-200 rounded mx-auto animate-pulse"></div>
+                </div>
+                {/* Account info skeleton */}
+                <div className="p-3 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-slate-200 animate-pulse"></div>
+                    <div className="flex-1">
+                        <div className="h-4 w-24 bg-slate-200 rounded animate-pulse"></div>
                     </div>
                 </div>
-                <div className="mt-6 flex justify-center">
-                    <a
-                        href={displayPost.link || '#'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full max-w-md py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-medium rounded-md transition-colors flex items-center justify-center gap-2 text-sm"
-                    >
-                        <div className="w-4 h-4 border border-slate-700 rounded-[4px] flex items-center justify-center">
-                            <div className="w-2 h-2 border border-slate-700 rounded-full"></div>
-                        </div>
-                        View post on Instagram
-                    </a>
+                {/* Media skeleton */}
+                <div className="aspect-square bg-slate-200 animate-pulse"></div>
+                {/* Actions skeleton */}
+                <div className="p-3">
+                    <div className="flex gap-4 mb-3">
+                        <div className="w-6 h-6 bg-slate-200 rounded animate-pulse"></div>
+                        <div className="w-6 h-6 bg-slate-200 rounded animate-pulse"></div>
+                        <div className="w-6 h-6 bg-slate-200 rounded animate-pulse"></div>
+                    </div>
+                    <div className="h-4 w-16 bg-slate-200 rounded mb-2 animate-pulse"></div>
+                    <div className="h-4 w-full bg-slate-200 rounded mb-1 animate-pulse"></div>
+                    <div className="h-4 w-3/4 bg-slate-200 rounded animate-pulse"></div>
                 </div>
             </div>
-        );
-    };
-    renderFacebookFeedPreview = (displayPost, fullPost) => {
+        </div>
+    );
+
+    renderFeedPreview = (displayPost, loading, fullPost, isInstagram) => {
+        // Show skeleton while loading and if no data from API
+        if (loading && !fullPost) {
+            return this.renderFeedPreviewSkeleton();
+        }
+
+        const platform = isInstagram ? 'instagram' : 'facebook';
+        const viewPostText = isInstagram ? 'View post on Instagram' : 'View post on Facebook';
+
         return (
             <div className="w-[35%] border-l border-slate-200 p-4 overflow-y-auto bg-slate-50 scrollbar-thin">
                 <h4 className="text-lg font-bold text-slate-900 mb-4">Feed preview</h4>
-                <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm max-w-[500px] mx-auto">
-                    <div className="p-4 flex items-start justify-between">
-                        <div className="flex gap-3">
-                            {displayPost.account?.avatar ? (
-                                <img
-                                    src={displayPost.account.avatar}
-                                    alt={displayPost.account.name}
-                                    className="w-10 h-10 rounded-full border border-slate-200 object-cover"
-                                />
-                            ) : (
-                                <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center">
-                                    <span className="text-slate-500 font-bold text-sm capitalize">
-                                        {displayPost.account?.name?.[0] || 'P'}
-                                    </span>
-                                </div>
-                            )}
-                            <div>
-                                <h4 className="font-semibold text-slate-900 text-sm leading-tight hover:underline cursor-pointer">
-                                    {displayPost.account?.name || 'Page Name'}
-                                </h4>
-                                <div className="flex items-center gap-1 text-xs text-slate-500 mt-0.5">
-                                    <span>Published by {displayPost.account?.name || 'admin'}</span>
-                                    <span>•</span>
-                                    <span>{format(new Date(displayPost.createdAt), 'd')}d</span>
-                                    <span>•</span>
-                                    <Globe size={12} />
-                                </div>
-                            </div>
-                        </div>
-                        <MoreHorizontal size={20} className="text-slate-500" />
-                    </div>
-                    {(displayPost.content || displayPost.message) && (
-                        <div className="px-4 pb-3">
-                            <div className="text-slate-900 text-sm leading-normal whitespace-pre-wrap">
-                                {displayPost.content || displayPost.message}
-                            </div>
-                        </div>
-                    )}
-                    {(displayPost.mediaUrl || displayPost.thumbnailUrl) && (
-                        <div className="relative bg-slate-100 border-t border-b border-slate-100">
-                            {displayPost.mediaType === 'video' || displayPost.isReel ? (
-                                <video
-                                    src={displayPost.mediaUrl}
-                                    poster={displayPost.thumbnailUrl}
-                                    className="w-full max-h-[400px] object-contain"
-                                    controls
-                                    playsInline
-                                />
-                            ) : (
-                                <img
-                                    src={displayPost.mediaUrl || displayPost.thumbnailUrl}
-                                    alt="Post media"
-                                    className="w-full object-contain"
-                                />
-                            )}
-                        </div>
-                    )}
-                    <div className="px-4">
-                        <div className="flex items-center justify-between py-3 border-b border-slate-100">
-                            <div className="flex items-center gap-1">
-                                {(() => {
-                                    const breakdown = fullPost?.engagement?.reactionsBreakdown || {};
-                                    const total = fullPost?.engagement?.totalReactions || fullPost?.like_count || 0;
-
-                                    // Sử dụng helper function từ constants
-                                    const activeReactions = getTopReactions(breakdown, 3);
-
-                                    // If no breakdown data but has total, show like icon
-                                    if (activeReactions.length === 0 && total > 0) {
-                                        activeReactions.push({ type: 'like', count: total });
-                                    }
-
-                                    return activeReactions.length > 0 ? (
-                                        <>
-                                            <div className="flex items-center pl-1">
-                                                {activeReactions.map((reaction, idx) => (
-                                                    <div
-                                                        key={reaction.type}
-                                                        className="w-[18px] h-[18px] rounded-full flex items-center justify-center relative border-[2px] border-white bg-white box-content"
-                                                        style={{ zIndex: 10 - idx, marginLeft: idx > 0 ? '-6px' : 0 }}
-                                                    >
-                                                        <img
-                                                            src={FACEBOOK_REACTION_ICONS[reaction.type]}
-                                                            alt={reaction.type}
-                                                            className="w-full h-full object-cover rounded-full"
-                                                        />
-                                                    </div>
-                                                ))}
-                                            </div>
-                                            <span className="text-sm text-slate-500 hover:underline cursor-pointer ml-2 leading-none mt-0.5">{total}</span>
-                                        </>
-                                    ) : null;
-                                })()}
-                            </div>
-                            <div className="flex items-center gap-3 text-sm text-slate-500">
-                                {(fullPost?.engagement?.totalComments || fullPost?.comments_count) > 0 && (
-                                    <span className="hover:underline cursor-pointer">
-                                        {fullPost?.engagement?.totalComments || fullPost?.comments_count} comments
-                                    </span>
-                                )}
-                                {(fullPost?.engagement?.totalShares || fullPost?.shares_count) > 0 && (
-                                    <span className="hover:underline cursor-pointer">
-                                        {fullPost?.engagement?.totalShares || fullPost?.shares_count} shares
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-                        <div className="flex items-center justify-between py-1">
-                            <button className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-slate-50 rounded-md transition-colors text-slate-600 font-medium text-sm">
-                                <ThumbsUp size={18} />
-                                <span>Like</span>
-                            </button>
-                            <button className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-slate-50 rounded-md transition-colors text-slate-600 font-medium text-sm">
-                                <MessageCircle size={18} />
-                                <span>Comment</span>
-                            </button>
-                            <button className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-slate-50 rounded-md transition-colors text-slate-600 font-medium text-sm">
-                                <Share2 size={18} />
-                                <span>Share</span>
-                            </button>
-                        </div>
-                        {fullPost?.comments && fullPost.comments.length > 0 && (
-                            <div className="border-t border-slate-100 py-3 space-y-3">
-                                {fullPost.comments.map((comment) => (
-                                    <div key={comment.id} className="flex gap-2">
-                                        <div className="w-8 h-8 rounded-full bg-slate-200 flex-shrink-0 overflow-hidden">
-                                            {comment.from?.picture ? (
-                                                <img src={comment.from.picture} className="w-full h-full object-cover" alt="" />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-slate-500 text-xs font-bold">
-                                                    {comment.from?.name?.[0] || 'U'}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="flex-1">
-                                            <div className="bg-slate-100 rounded-2xl px-3 py-2">
-                                                <p className="text-sm font-semibold text-slate-900">{comment.from?.name || 'User'}</p>
-                                                <p className="text-sm text-slate-800">{comment.message}</p>
-                                            </div>
-                                            <div className="flex items-center gap-3 mt-1 ml-3 text-xs text-slate-500">
-                                                <span className="font-semibold hover:underline cursor-pointer">Like</span>
-                                                <span className="font-semibold hover:underline cursor-pointer">Reply</span>
-                                                {comment.likeCount > 0 && (
-                                                    <span className="flex items-center gap-1">
-                                                        <ThumbsUp size={10} className="text-blue-500 fill-current" />
-                                                        {comment.likeCount}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                        <div className="py-3 border-t border-slate-100 flex gap-2">
-                            <div className="w-8 h-8 rounded-full bg-slate-200 flex-shrink-0 relative overflow-hidden">
-                                {displayPost.account?.avatar && (
-                                    <img src={displayPost.account.avatar} className="w-full h-full object-cover" />
-                                )}
-                            </div>
-                            <div className="flex-1 bg-slate-100 rounded-2xl px-3 py-2 flex items-center gap-2">
-                                <input
-                                    type="text"
-                                    placeholder={`Comment as ${displayPost.account?.name || 'Page'}...`}
-                                    className="bg-transparent border-none outline-none text-sm w-full placeholder:text-slate-500"
-                                    disabled
-                                />
-                                <div className="flex items-center gap-2 text-slate-500">
-                                    <Smile size={16} className="cursor-pointer hover:text-slate-700" />
-                                    <Camera size={16} className="cursor-pointer hover:text-slate-700" />
-                                    <Gift size={16} className="cursor-pointer hover:text-slate-700" />
-                                    <div className="w-4 h-4 border border-slate-400 rounded text-[8px] flex items-center justify-center font-bold cursor-pointer hover:border-slate-600 hover:text-slate-700">
-                                        GIF
-                                    </div>
-                                    <div className="w-4 h-4 bg-slate-300 rounded-sm cursor-pointer hover:bg-slate-400"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <Preview
+                    data={{
+                        text: displayPost.content || displayPost.message,
+                        media: displayPost.media,
+                        mediaUrl: displayPost.mediaUrl,
+                        thumbnailUrl: displayPost.thumbnailUrl,
+                        mediaType: displayPost.mediaType,
+                        link: displayPost.sharedLink,
+                        title: displayPost.title
+                    }}
+                    platform={platform}
+                    user={displayPost.account}
+                    isPublished={true}
+                    metrics={{
+                        likes: fullPost?.engagement?.totalReactions || fullPost?.like_count || 0,
+                        comments: fullPost?.engagement?.totalComments || fullPost?.comments_count || 0,
+                        shares: fullPost?.engagement?.totalShares || fullPost?.shares_count || 0,
+                        reactionsBreakdown: fullPost?.engagement?.reactionsBreakdown
+                    }}
+                    loading={loading}
+                    postComments={fullPost?.comments}
+                    createdAt={displayPost.createdAt}
+                    onMediaClick={this.openLightbox}
+                />
                 <div className="mt-4 flex justify-center">
                     <a
                         href={displayPost.link || '#'}
@@ -742,8 +490,200 @@ class PostDetailModal extends Component {
                         <div className="w-4 h-4 border border-slate-700 rounded-[2px] flex items-center justify-center">
                             <div className="w-2 h-2 border-t-2 border-r-2 border-slate-700 transform rotate-45"></div>
                         </div>
-                        View post on Facebook
+                        {viewPostText}
                     </a>
+                </div>
+            </div>
+        );
+    };
+
+
+    renderStoryPreview = (displayPost) => {
+        const mediaList = displayPost.media && displayPost.media.length > 0
+            ? displayPost.media
+            : (displayPost.mediaUrl ? [{ type: displayPost.mediaType || (displayPost.type === 'video' ? 'video' : 'image'), url: displayPost.mediaUrl, thumbnailUrl: displayPost.thumbnailUrl }] : []);
+
+        const currentIndex = this.state.activeMediaIndex;
+        const currentMedia = mediaList[currentIndex] || mediaList[0];
+
+        // Even if no media, show placeholder
+        const hasMedia = !!currentMedia;
+        const isVideo = currentMedia?.type === 'video';
+
+        return (
+            <div className="w-[35%] border-l border-slate-200 p-6 bg-slate-50 flex items-center justify-center min-h-[600px] overflow-hidden relative">
+                <div className="w-full max-w-[320px] aspect-[9/16] bg-black rounded-xl shadow-lg overflow-hidden relative font-sans group mx-auto border border-slate-800 select-none">
+                    {/* Media */}
+                    <div className="absolute inset-0 flex items-center justify-center bg-slate-900">
+                        {hasMedia ? (
+                            isVideo ? (
+                                <video
+                                    src={currentMedia.url}
+                                    className="w-full h-full object-cover"
+                                    autoPlay
+                                    muted
+                                    loop
+                                    playsInline
+                                />
+                            ) : (
+                                <img
+                                    src={currentMedia.url || currentMedia.thumbnailUrl}
+                                    className="w-full h-full object-cover"
+                                    alt="Story Preview"
+                                />
+                            )
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-slate-500">
+                                <div className="text-center">
+                                    <ImageIcon size={48} className="mx-auto mb-2 opacity-50" />
+                                    <p className="text-xs">No media available</p>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Overlay */}
+                    <div className="absolute inset-0 flex flex-col pointer-events-none">
+                        <div className="p-3 pt-4 bg-gradient-to-b from-black/60 to-transparent">
+                            {/* Progress Bars */}
+                            {mediaList.length > 1 && (
+                                <div className="flex gap-1 mb-3">
+                                    {mediaList.map((_, idx) => (
+                                        <div key={idx} className="flex-1 h-0.5 rounded-full bg-white/30 overflow-hidden">
+                                            <div
+                                                className={`h-full transition-all duration-300 ${idx < currentIndex
+                                                    ? "bg-white w-full"
+                                                    : idx === currentIndex
+                                                        ? "bg-white w-full"
+                                                        : "w-0"
+                                                    }`}
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* Header */}
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-8 h-8 rounded-full border border-white/20 overflow-hidden bg-slate-700">
+                                        {displayPost.account?.avatar ? (
+                                            <img
+                                                src={displayPost.account.avatar}
+                                                alt={displayPost.account.name}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        ) : (
+                                            <div className="w-full h-full flex items-center justify-center text-xs text-white/50">
+                                                {displayPost.account?.name?.[0] || 'U'}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <span className="text-white font-medium text-sm drop-shadow-md">
+                                        {displayPost.account?.name || "Your Page"}
+                                    </span>
+                                    <span className="text-white/60 text-xs ml-1">• {format(new Date(displayPost.publishedAt || displayPost.createdAt || new Date()), 'h:mm a')}</span>
+                                </div>
+                                <div className="flex gap-4 text-white">
+                                    <MoreHorizontal size={20} />
+                                    <X size={20} />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Navigation */}
+                    {mediaList.length > 1 && (
+                        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-between px-2 pointer-events-auto">
+                            <button
+                                onClick={this.handlePrevMedia}
+                                disabled={currentIndex === 0}
+                                className={`w-8 h-8 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-sm flex items-center justify-center text-white transition-all ${currentIndex === 0
+                                    ? "opacity-0 cursor-default"
+                                    : "opacity-100"
+                                    }`}
+                            >
+                                <ChevronLeft size={20} />
+                            </button>
+                            <button
+                                onClick={this.handleNextMedia}
+                                disabled={currentIndex === mediaList.length - 1}
+                                className={`w-8 h-8 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-sm flex items-center justify-center text-white transition-all ${currentIndex === mediaList.length - 1
+                                    ? "opacity-0 cursor-default"
+                                    : "opacity-100"
+                                    }`}
+                            >
+                                <ChevronRight size={20} />
+                            </button>
+                        </div>
+                    )}
+                </div>
+            </div>
+        );
+    };
+
+    renderLightbox = () => {
+        if (!this.state.lightboxOpen) return null;
+
+        const displayPost = this.state.fullPost || this.props.post;
+        if (!displayPost) return null;
+
+        const mediaList = displayPost.media || (displayPost.mediaUrl ? [{ type: displayPost.mediaType, url: displayPost.mediaUrl, thumbnailUrl: displayPost.thumbnailUrl }] : []);
+        const currentMedia = mediaList[this.state.activeMediaIndex];
+        const isVideo = currentMedia?.type === 'video' || (displayPost.isReel && mediaList.length === 1);
+
+        if (!currentMedia) return null;
+
+        return (
+            <div className="fixed inset-0 z-[100] bg-black/95 flex flex-col animate-in fade-in duration-200" onClick={this.closeLightbox}>
+                <button
+                    onClick={this.closeLightbox}
+                    className="absolute top-4 right-4 text-white/70 hover:text-white z-[101]"
+                >
+                    <X size={32} />
+                </button>
+
+                <div className="flex-1 flex items-center justify-center relative p-4">
+                    {/* Media Display */}
+                    <div className="relative max-w-full max-h-full flex items-center justify-center" onClick={e => e.stopPropagation()}>
+                        {isVideo ? (
+                            <video
+                                src={currentMedia.url}
+                                className="max-h-[90vh] max-w-full rounded-md shadow-2xl"
+                                controls
+                                autoPlay
+                            />
+                        ) : (
+                            <img
+                                src={currentMedia.url}
+                                alt="Lightbox"
+                                className="max-h-[85vh] max-w-full rounded-md shadow-2xl object-contain"
+                            />
+                        )}
+                    </div>
+
+                    {/* Navigation Arrows */}
+                    {mediaList.length > 1 && (
+                        <>
+                            <button
+                                onClick={this.handlePrevMedia}
+                                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white backdrop-blur-sm transition-colors"
+                            >
+                                <ChevronLeft size={32} />
+                            </button>
+                            <button
+                                onClick={this.handleNextMedia}
+                                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white backdrop-blur-sm transition-colors"
+                            >
+                                <ChevronRight size={32} />
+                            </button>
+                        </>
+                    )}
+                </div>
+
+                {/* Footer Info */}
+                <div className="p-4 text-center text-white/80 text-sm font-medium">
+                    Media {this.state.activeMediaIndex + 1} of {mediaList.length}
                 </div>
             </div>
         );
@@ -755,122 +695,130 @@ class PostDetailModal extends Component {
         const displayPost = fullPost || post;
         const isInstagram = displayPost.platform === 'instagram';
         return (
-            <div
-                className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
-                onClick={onClose}
-            >
+            <>
+                <MediaLightbox
+                    isOpen={this.state.lightboxOpen}
+                    media={displayPost.media || (displayPost.mediaUrl ? [{ type: displayPost.mediaType, url: displayPost.mediaUrl, thumbnailUrl: displayPost.thumbnailUrl }] : [])}
+                    initialIndex={this.state.activeMediaIndex}
+                    onClose={this.closeLightbox}
+                />
                 <div
-                    className="bg-white rounded-xl shadow-2xl w-full max-w-7xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]"
-                    onClick={(e) => e.stopPropagation()}
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+                    onClick={onClose}
                 >
-                    <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0 bg-white">
-                        <div className="flex items-center gap-4">
-                            {displayPost.account?.avatar ? (
-                                <img
-                                    src={displayPost.account.avatar}
-                                    alt={displayPost.account.name}
-                                    className="w-10 h-10 rounded-full object-cover"
-                                />
-                            ) : (
-                                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isInstagram
-                                    ? 'bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500'
-                                    : 'bg-blue-600'
-                                    }`}>
-                                    {isInstagram ? <Camera className="text-white" size={20} /> : <span className="text-white font-bold">f</span>}
-                                </div>
-                            )}
-                            <div>
-                                <h3 className="font-semibold text-slate-900">
-                                    {displayPost.account?.name || 'Post Details'}
-                                </h3>
-                                <p className="text-sm text-slate-500 flex items-center gap-1">
-                                    {isInstagram ? <Camera size={12} className="text-purple-500" /> : <div className="w-3 h-3 bg-blue-600 rounded-full flex items-center justify-center text-[8px] text-white font-bold">f</div>}
-                                    {displayPost.isReel ? 'Reel' : 'Post'} • Published on: {format(new Date(displayPost.createdAt), 'MMM d, yyyy • h:mm a')}
-                                </p>
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-2 relative">
-                            <button
-                                onClick={() => this.setState(prev => ({ showActionsMenu: !prev.showActionsMenu }))}
-                                className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors"
-                            >
-                                <MoreHorizontal size={20} />
-                            </button>
-                            {this.state.showActionsMenu && (
-                                <>
-                                    <div
-                                        className="fixed inset-0 z-10"
-                                        onClick={() => this.setState({ showActionsMenu: false })}
+                    <div
+                        className="bg-white rounded-xl shadow-2xl w-full max-w-7xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col h-[85vh]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0 bg-white">
+                            <div className="flex items-center gap-4">
+                                {displayPost.account?.avatar ? (
+                                    <img
+                                        src={displayPost.account.avatar}
+                                        alt={displayPost.account.name}
+                                        className="w-10 h-10 rounded-full object-cover"
                                     />
-                                    <div className="absolute right-12 top-0 z-20 bg-white rounded-lg shadow-xl border border-slate-200 py-1 min-w-[160px]">
-                                        <button
-                                            onClick={() => {
-                                                this.setState({ showActionsMenu: false });
-                                                const isPublished = displayPost.status !== 'SCHEDULED';
-                                                this.props.onEdit && this.props.onEdit({ ...displayPost, isPublished });
-                                            }}
-                                            className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3"
-                                        >
-                                            <Edit2 size={16} />
-                                            Edit post
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                this.setState({ showActionsMenu: false });
-                                                this.props.onDuplicate && this.props.onDuplicate(displayPost);
-                                            }}
-                                            className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3"
-                                        >
-                                            <Copy size={16} />
-                                            Duplicate post
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                this.setState({ showActionsMenu: false });
-                                                if (window.confirm('Are you sure you want to delete this post?')) {
-                                                    this.props.onDelete && this.props.onDelete(displayPost);
-                                                }
-                                            }}
-                                            className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-3"
-                                        >
-                                            <Trash2 size={16} />
-                                            Delete post
-                                        </button>
-                                        {displayPost.status !== 'SCHEDULED' && (
+                                ) : (
+                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isInstagram
+                                        ? 'bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500'
+                                        : 'bg-blue-600'
+                                        }`}>
+                                        {isInstagram ? <Camera className="text-white" size={20} /> : <span className="text-white font-bold">f</span>}
+                                    </div>
+                                )}
+                                <div>
+                                    <h3 className="font-semibold text-slate-900">
+                                        {displayPost.account?.name || 'Post Details'}
+                                    </h3>
+                                    <p className="text-sm text-slate-500 flex items-center gap-1">
+                                        {isInstagram ? <Camera size={12} className="text-purple-500" /> : <span className="w-3 h-3 bg-blue-600 rounded-full flex items-center justify-center text-[8px] text-white font-bold">f</span>}
+                                        {displayPost.isReel ? 'Reel' : displayPost.type === 'story' ? 'Story' : 'Post'} • {displayPost.createdAt ? `Published on: ${format(new Date(displayPost.createdAt), 'MMM d, yyyy • h:mm a')}` : 'Recently published'}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2 relative">
+                                <button
+                                    onClick={() => this.setState(prev => ({ showActionsMenu: !prev.showActionsMenu }))}
+                                    className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors"
+                                >
+                                    <MoreHorizontal size={20} />
+                                </button>
+                                {this.state.showActionsMenu && (
+                                    <>
+                                        <div
+                                            className="fixed inset-0 z-10"
+                                            onClick={() => this.setState({ showActionsMenu: false })}
+                                        />
+                                        <div className="absolute right-12 top-0 z-20 bg-white rounded-lg shadow-xl border border-slate-200 py-1 min-w-[160px]">
                                             <button
                                                 onClick={() => {
                                                     this.setState({ showActionsMenu: false });
-                                                    this.props.onReshare && this.props.onReshare(displayPost);
+                                                    const isPublished = displayPost.status !== 'SCHEDULED';
+                                                    this.props.onEdit && this.props.onEdit({ ...displayPost, isPublished });
                                                 }}
                                                 className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3"
                                             >
-                                                <Share size={16} />
-                                                Reshare to story
+                                                <Edit2 size={16} />
+                                                Edit post
                                             </button>
-                                        )}
-                                    </div>
-                                </>
-                            )}
-                            <button
-                                onClick={onClose}
-                                className="p-2 rounded-full hover:bg-slate-100 text-slate-500 transition-colors"
-                            >
-                                <X size={20} />
-                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    this.setState({ showActionsMenu: false });
+                                                    this.props.onDuplicate && this.props.onDuplicate(displayPost);
+                                                }}
+                                                className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3"
+                                            >
+                                                <Copy size={16} />
+                                                Duplicate post
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    this.setState({ showActionsMenu: false });
+                                                    if (window.confirm('Are you sure you want to delete this post?')) {
+                                                        this.props.onDelete && this.props.onDelete(displayPost);
+                                                    }
+                                                }}
+                                                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-3"
+                                            >
+                                                <Trash2 size={16} />
+                                                Delete post
+                                            </button>
+                                            {displayPost.status !== 'SCHEDULED' && (
+                                                <button
+                                                    onClick={() => {
+                                                        this.setState({ showActionsMenu: false });
+                                                        this.props.onReshare && this.props.onReshare(displayPost);
+                                                    }}
+                                                    className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3"
+                                                >
+                                                    <Share size={16} />
+                                                    Reshare to story
+                                                </button>
+                                            )}
+                                        </div>
+                                    </>
+                                )}
+                                <button
+                                    onClick={onClose}
+                                    className="p-2 rounded-full hover:bg-slate-100 text-slate-500 transition-colors"
+                                >
+                                    <X size={20} />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="flex-1 overflow-hidden flex">
+                            {isInstagram
+                                ? this.renderInstagramOverview(displayPost, fullPost, loading)
+                                : this.renderFacebookOverview(displayPost, fullPost, loading)
+                            }
+                            {displayPost.type === 'story' || displayPost.isStory
+                                ? this.renderStoryPreview(displayPost)
+                                : this.renderFeedPreview(displayPost, loading, fullPost, isInstagram)
+                            }
                         </div>
                     </div>
-                    <div className="flex-1 overflow-hidden flex">
-                        {isInstagram
-                            ? this.renderInstagramOverview(displayPost, fullPost, loading)
-                            : this.renderFacebookOverview(displayPost, fullPost, loading)
-                        }
-                        {isInstagram
-                            ? this.renderInstagramFeedPreview(displayPost)
-                            : this.renderFacebookFeedPreview(displayPost, fullPost)
-                        }
-                    </div>
                 </div>
-            </div>
+            </>
         );
     }
 }

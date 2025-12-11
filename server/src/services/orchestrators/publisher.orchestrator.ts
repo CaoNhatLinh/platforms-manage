@@ -6,7 +6,7 @@
 import { facebookService } from '../platforms/meta/facebook';
 import { googleService } from '../platforms/google/google.service';
 import { SocialAccountsRepository } from '../../repositories/socialAccounts.repository';
-import { validateFacebookPost, validateInstagramPost, validateGooglePost } from '../../utils/postValidators';
+import { validateFacebookPost, validateInstagramPost, validateGooglePost } from '../validators/post.validator';
 import { PLATFORM_NAMES, POST_STATUS, ERROR_MESSAGES } from '../../constants';
 import { instagramPostsService } from '../platforms/meta/instagram';
 import { postsRepository } from '../../repositories/posts.repository';

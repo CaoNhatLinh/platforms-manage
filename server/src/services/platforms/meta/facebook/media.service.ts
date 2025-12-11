@@ -141,5 +141,34 @@ export const facebookMediaService = {
         } catch (error: any) {
             handleFacebookError(error, 'Publish Video URL');
         }
+    },
+
+    /**
+  * Lấy thông tin Media (Video/Photo) từ ID.
+  * @param type - Loại media ('video' hoặc 'photo')
+  * @param mediaId - ID của Media (Video ID hoặc Photo ID)
+  * @param accessToken - Access token
+  */
+    getMediaByMediaId: async (type: 'video' | 'photo', mediaId: string, accessToken: string) => {
+        try {
+            let fields = '';
+            if (type === 'video') {
+                fields = 'id,created_time,description,length,permalink_url,picture,source,title,status,embed_html';
+            } else if (type === 'photo') {
+                fields = 'id,created_time,link,images,place';
+            } else {
+                throw new Error('Invalid media type specified. Must be "video" or "photo".');
+            }
+            const response = await axios.get(`${BASE_URL}/${mediaId}`, {
+                params: {
+                    access_token: accessToken,
+                    fields: fields
+                }
+            });
+            return response.data;
+        } catch (error: any) {
+            handleFacebookError(error, 'Get Media By Media ID');
+            return undefined;
+        }
     }
 };

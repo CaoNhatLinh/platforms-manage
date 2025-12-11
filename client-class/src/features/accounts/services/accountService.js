@@ -1,5 +1,5 @@
 import { apiClient as api } from '@/features/auth/services/authService';
-import { logError, logInfo } from '@/utils/helpers';
+import { logError, logInfo } from '@/common/utils';
 export const getConnectedAccounts = async () => {
     try {
         const response = await api.get('/api/accounts');

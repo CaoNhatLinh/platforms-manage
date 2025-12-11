@@ -1,6 +1,7 @@
 import React, { Component } from 'react';
 import { X, Maximize2, FileText, Clock } from 'lucide-react';
 import { format } from 'date-fns';
+import { postsService } from '@/common/services/postsService';
 class ComposerHeader extends Component {
     constructor(props) {
         super(props);
@@ -15,7 +16,6 @@ class ComposerHeader extends Component {
         if (!showDrafts) {
             this.setState({ isLoadingDrafts: true, showDrafts: true });
             try {
-                const { postsService } = await import('@/services/postsService');
                 const drafts = await postsService.getDrafts();
                 this.setState({ drafts });
             } catch (error) {
@@ -54,7 +54,7 @@ class ComposerHeader extends Component {
                         {badge.letter}
                     </div>
                     <h2 className="text-lg font-bold text-slate-800">{getTitle()}</h2>
-                    {!isEditMode && !isStory && (
+                    {!isEditMode && (
                         <div className="relative ml-4">
                             <button
                                 onClick={this.toggleDrafts}

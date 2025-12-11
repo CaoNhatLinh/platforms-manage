@@ -8,7 +8,7 @@ import axios from 'axios';
 import { BASE_URL, handleFacebookError } from './common';
 import { facebookMediaService } from './media.service';
 import { facebookReelsService } from './reels.service';
-import { isVideoUrl } from '../../../../utils/media.utils';
+import { isVideoUrl } from '../../../../utils/mediaUtils';
 
 export const facebookPostService = {
 
@@ -23,9 +23,8 @@ export const facebookPostService = {
                 'created_time',
                 'updated_time',
                 'status_type',
-                'permalink_url',
                 'full_picture',
-                'attachments{media,url,title,description,type}',
+                'attachments{media,url,type}',
                 'is_published',
                 'is_hidden',
                 'scheduled_publish_time'
@@ -52,7 +51,8 @@ export const facebookPostService = {
     },
 
     /**
-     * Lấy single post với engagement data
+     * Lấy single post với engagement data (v24)
+     * NOTE: Insights được fetch riêng trong handler để tránh lỗi với post không hỗ trợ
      */
     getPost: async (postId: string, accessToken: string) => {
         try {
@@ -63,12 +63,15 @@ export const facebookPostService = {
                 'updated_time',
                 'status_type',
                 'permalink_url',
-                'full_picture',
-                'attachments{media,url,title,description,type}',
+                'attachments{media,url,type}',
                 'is_published',
                 'is_hidden',
                 'is_expired',
                 'scheduled_publish_time',
+                'story',
+                'full_picture',
+                'from{id,name,picture}',
+                'admin_creator{id,name}',
                 'shares',
                 'reactions.summary(true).limit(0)',
                 'comments.summary(true).limit(10){id,message,created_time,from{id,name,picture},like_count}',
@@ -78,15 +81,13 @@ export const facebookPostService = {
                 'reactions.type(HAHA).summary(true).limit(0).as(reactions_haha)',
                 'reactions.type(WOW).summary(true).limit(0).as(reactions_wow)',
                 'reactions.type(SAD).summary(true).limit(0).as(reactions_sad)',
-                'reactions.type(ANGRY).summary(true).limit(0).as(reactions_angry)',
-                'story',
-                'admin_creator{id,name}',
-                'from{id,name,picture}'
+                'reactions.type(ANGRY).summary(true).limit(0).as(reactions_angry)'
             ].join(',');
 
             const response = await axios.get(`${BASE_URL}/${postId}`, {
                 params: { access_token: accessToken, fields }
             });
+
             return response.data;
         } catch (error: any) {
             handleFacebookError(error, 'Get Post');

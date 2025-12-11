@@ -3,15 +3,28 @@
  * Transforms raw platform data to unified PostDTO
  */
 
-import { PostDTO, PostEngagementDTO } from '../types/dtos';
+import { PostDTO, PostEngagementDTO, MediaItemDTO } from '../types/dtos';
+import { determineMediaType as determineMediaTypeUtil } from '../utils/mediaUtils';
+
+// Media item trong raw data từ aggregator (new structure)
+interface RawMediaItem {
+    type: 'image' | 'video';
+    url: string;
+    thumbnailUrl?: string;
+}
 
 interface RawPostData {
     id: string;
     userId: string;
     content: string;
-    mediaUrl?: string;
-    mediaUrls?: string[];
-    link?: string;
+    media?: RawMediaItem[];
+
+    thumbnailUrl?: string;
+    mediaType?: string;
+    // Common fields
+    permalink?: string; // Link đến bài viết trên platform
+    sharedLink?: string; // Link mà user share trong post (nếu có)
+    link?: string; // Legacy - sẽ được map thành permalink
     scheduledTime?: Date;
     status: string;
     platform: 'facebook' | 'instagram' | 'google';
@@ -33,22 +46,14 @@ interface RawPostData {
     comments_count?: number;
     isHidden?: boolean;
     isReel?: boolean;
-    thumbnailUrl?: string;
-    videoUrl?: string;
-    mediaType?: string;
     from?: any;
 }
 
 export const postMapper = {
 
     toDTO(raw: RawPostData): PostDTO {
-
-        const mediaUrls = this.consolidateMediaUrls(raw);
-
-
-        const mediaType = this.determineMediaType(raw, mediaUrls);
-
-
+        const media = this.buildMediaArray(raw);
+        const mediaType = this.determineMediaType(raw, media);
         const engagement = this.extractEngagement(raw);
 
         return {
@@ -61,84 +66,46 @@ export const postMapper = {
             account: raw.account,
             status: this.normalizeStatus(raw.status),
             visibility: 'public',
-
-
             mediaType,
-            mediaUrls: mediaUrls.length > 0 ? mediaUrls : undefined,
-            thumbnailUrl: raw.thumbnailUrl,
-
-
-            link: raw.link,
+            media: media.length > 0 ? media : undefined,
+            permalink: raw.permalink || raw.link, // permalink là link đến bài viết
+            sharedLink: raw.sharedLink, // link user share (nếu có)
             isReel: raw.isReel,
             scheduledTime: raw.scheduledTime,
             publishedAt: raw.status === 'PUBLISHED' ? raw.createdAt : undefined,
             createdAt: raw.createdAt,
             updatedAt: raw.updatedAt,
-
-
             engagement: engagement.likes || engagement.comments || engagement.shares ? engagement : undefined
         };
     },
-
 
     toDTOArray(rawPosts: RawPostData[]): PostDTO[] {
         return rawPosts.map(post => this.toDTO(post));
     },
 
-
-    consolidateMediaUrls(raw: RawPostData): string[] {
-        const urls = new Set<string>();
-
-
-        if (raw.mediaUrls && raw.mediaUrls.length > 0) {
-            raw.mediaUrls.forEach(url => {
-                if (url && url.trim()) urls.add(url);
-            });
+    // Build media array từ raw data
+    buildMediaArray(raw: RawPostData): MediaItemDTO[] {
+        if (raw.media && raw.media.length > 0) {
+            return raw.media.map(m => ({
+                type: m.type,
+                url: m.url,
+                thumbnailUrl: m.thumbnailUrl
+            }));
         }
-
-
-        if (raw.mediaUrl && raw.mediaUrl.trim()) {
-            urls.add(raw.mediaUrl);
-        }
-
-
-        if (raw.videoUrl && raw.videoUrl.trim() && !urls.has(raw.videoUrl)) {
-            urls.add(raw.videoUrl);
-        }
-
-        return Array.from(urls);
+        return [];
     },
 
-
-    determineMediaType(raw: RawPostData, mediaUrls: string[]): PostDTO['mediaType'] {
-
-        if (raw.mediaType === 'video' || raw.videoUrl) {
-            return 'video';
+    // Sử dụng centralized helper từ mediaUtils
+    determineMediaType(raw: RawPostData, media: MediaItemDTO[]): PostDTO['mediaType'] {
+        // Optimization: Skip redundant calculation if mediaType already provided by aggregator
+        if (raw.mediaType) {
+            return raw.mediaType as PostDTO['mediaType'];
         }
-
-
-        if (raw.isReel) {
-            return 'video';
-        }
-
-
-        if (mediaUrls.length > 1) {
-            return 'carousel';
-        }
-
-
-        if (mediaUrls.length === 1) {
-            return 'image';
-        }
-
-
-        return 'text';
+        return determineMediaTypeUtil(media, { hasSharedLink: !!raw.sharedLink, isReel: raw.isReel });
     },
-
 
     extractEngagement(raw: RawPostData): PostEngagementDTO {
         const engagement: PostEngagementDTO = {};
-
 
         if (raw.platform === 'facebook') {
             engagement.shares = raw.shares_count || 0;
@@ -151,7 +118,7 @@ export const postMapper = {
             engagement.likes = raw.like_count || 0;
         }
 
-
+        // Remove zero values
         Object.keys(engagement).forEach(key => {
             if (engagement[key as keyof PostEngagementDTO] === 0) {
                 delete engagement[key as keyof PostEngagementDTO];
@@ -160,7 +127,6 @@ export const postMapper = {
 
         return engagement;
     },
-
 
     normalizeStatus(status: string): 'published' | 'scheduled' | 'draft' | 'failed' {
         const upperStatus = status.toUpperCase();

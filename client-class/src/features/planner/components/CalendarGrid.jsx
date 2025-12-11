@@ -19,9 +19,9 @@ import { DndContext, useDraggable, useDroppable, DragOverlay, MouseSensor, Touch
 import CalendarPostCard from './CalendarPostCard';
 import PostDetailModal from './PostDetailModal';
 import PostHoverPreview from './PostHoverPreview';
-import { postsService } from '@/services/postsService';
-import { calendarService } from '@/services/calendarService';
-import { postsQueueManager } from '@/services/postsQueueManager';
+import { postsService } from '@/common/services/postsService';
+import { calendarService } from '@/common/services/calendarService';
+import { postsQueueManager } from '@/common/services/postsQueueManager';
 import { CalendarCellSkeleton } from '@/components/Skeleton/PostSkeleton';
 const DndContextWrapper = ({ children, onDragStart, onDragEnd }) => {
     const mouseSensor = useSensor(MouseSensor, {
@@ -256,6 +256,11 @@ class CalendarGrid extends Component {
                 platforms: event.platform,
                 scheduledTime: event.scheduledTime,
                 createdAt: event.publishedAt || event.scheduledTime,
+                // Media mới: ưu tiên media array
+                media: event.media,
+                permalink: event.permalink,
+                sharedLink: event.sharedLink,
+                // Backward compatible
                 thumbnailUrl: event.thumbnailUrl,
                 mediaUrl: event.thumbnailUrl,
                 mediaUrls: event.mediaUrls || [],
@@ -315,6 +320,11 @@ class CalendarGrid extends Component {
                 platforms: event.platform,
                 scheduledTime: event.scheduledTime,
                 createdAt: event.publishedAt || event.scheduledTime,
+                // Media mới: ưu tiên media array
+                media: event.media,
+                permalink: event.permalink,
+                sharedLink: event.sharedLink,
+                // Backward compatible
                 thumbnailUrl: event.thumbnailUrl,
                 mediaUrl: event.thumbnailUrl,
                 mediaUrls: event.mediaUrls || [],
@@ -389,10 +399,10 @@ class CalendarGrid extends Component {
 
         const isScheduled = post?.status === 'scheduled' || post?.status === 'SCHEDULED';
         if (!isScheduled) {
-            toast.error('Không thể xóa bài đã đăng. Vui lòng vào trực tiếp platform để xóa.');
+            toast.error('Cannot delete published posts. Please delete directly on the platform.');
             return;
         }
-        if (window.confirm('Bạn có chắc muốn xóa bài đã lên lịch này?')) {
+        if (window.confirm('Are you sure you want to delete this scheduled post?')) {
             try {
                 await postsService.deleteScheduledPost(postId);
                 toast.success('Post deleted successfully');
@@ -672,20 +682,16 @@ class CalendarGrid extends Component {
                             this.props.onEditPost && this.props.onEditPost(duplicatedPost);
                         }}
                         onDelete={async (post) => {
-
                             const isScheduled = post?.status === 'scheduled' || post?.status === 'SCHEDULED';
                             if (!isScheduled) {
-                                toast.error('Không thể xóa bài đã đăng. Vui lòng vào trực tiếp platform để xóa.');
+                                toast.error('Cannot delete published posts. Please delete directly on the platform.');
                                 return;
                             }
 
-
                             this.setState({ selectedPost: null });
-
 
                             const postTitle = post.content?.substring(0, 30) || 'Scheduled post';
                             postsQueueManager.addDeleteToQueue(post.id, postTitle);
-
 
                             this.setState(prev => ({
                                 posts: prev.posts.filter(p => p.id !== post.id)

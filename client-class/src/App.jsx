@@ -1,7 +1,7 @@
 import React, { Component } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
-import { logInfo } from '@/utils/helpers';
-import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '@/constants/config';
+import { logInfo } from "@/common/utils";
+import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "@/common/constants/config";
 import { logoutUser } from '@/features/auth/services/authService';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/firebase';
@@ -10,6 +10,7 @@ import Login from '@/pages/Login';
 import Accounts from '@/pages/Accounts';
 import Calendar from '@/pages/Calendar';
 import Posts from '@/pages/Posts';
+import PageInsights from '@/pages/PageInsights';
 import GoogleCallback from '@/pages/GoogleCallback';
 import AISettings from '@/pages/AISettings';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -93,6 +94,8 @@ class App extends Component {
             <Route path="/posts" element={<Posts />} />
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/accounts" element={<Accounts />} />
+            <Route path="/accounts/:accountId" element={<PageInsights />} />
+            <Route path="/accounts/:accountId/posts" element={<Posts />} />
             <Route path="/ai-settings" element={<AISettings />} />
             <Route path="/" element={<Navigate to="/accounts" />} />
           </Route>

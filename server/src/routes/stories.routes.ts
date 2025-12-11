@@ -1,13 +1,15 @@
 import { Router } from 'express';
-import { storiesController } from '../controllers/stories.controller';
+import { storiesController } from '../controllers/features/stories/stories.controller';
 import { verifyToken } from '../middlewares/auth.middleware';
 
 const router = Router();
 
 router.use(verifyToken);
 
+// GET /api/stories - Get stories from platform (PUBLISHED + ARCHIVED)
+router.get('/', storiesController.getStories);
 
-
+// POST /api/stories - Publish new stories
 router.post('/', storiesController.publishStories);
 
 

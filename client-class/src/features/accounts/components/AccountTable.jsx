@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import { Facebook, Instagram, MapPin, MoreVertical, Trash2, RefreshCw, ExternalLink } from 'lucide-react';
-import { withRouter, withUser } from '@/utils/hocs';
+import { withRouter, withUser } from '@/common/utils/hocs';
 class AccountTable extends Component {
     constructor(props) {
         super(props);
@@ -64,7 +64,13 @@ class AccountTable extends Component {
     };
     handleRowClick = (account) => {
         const { navigate } = this.props;
-        navigate(`/posts?accountId=${account.id}&platform=${account.provider}&name=${encodeURIComponent(account.name)}`);
+        // Facebook/Instagram accounts -> Page Insights
+        if (account.provider === 'facebook_page' || account.provider === 'instagram_business') {
+            navigate(`/accounts/${account.id}`);
+        } else {
+            // Google Business -> Posts filtered by account
+            navigate(`/posts?accountId=${account.id}&platform=${account.provider}&name=${encodeURIComponent(account.name)}`);
+        }
     };
     handleDisconnect = (accountId, e) => {
         e.stopPropagation();

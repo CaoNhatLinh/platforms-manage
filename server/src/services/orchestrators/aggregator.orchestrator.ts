@@ -7,6 +7,7 @@ import { facebookService } from '../platforms/meta/facebook';
 import { instagramPostsService } from '../platforms/meta/instagram';
 import { googleService } from '../platforms/google/google.service';
 import { postsRepository } from '../../repositories/posts.repository';
+import { buildMediaFromUrls, buildMediaFromFacebookPost, buildMediaFromGooglePost, determineMediaType } from '../../utils/mediaUtils';
 
 export interface AggregatedPostsOptions {
   userId: string;
@@ -23,9 +24,9 @@ export interface RawPost {
   id: string;
   userId: string;
   content: string;
-  mediaUrl?: string;
-  mediaUrls?: string[];
-  link?: string;
+  media?: { type: 'image' | 'video'; url: string; thumbnailUrl?: string }[];
+  permalink?: string; // Link đến bài viết trên platform
+  sharedLink?: string; // Link mà user share trong post
   scheduledTime?: Date;
   status: string;
   platform: 'facebook' | 'instagram' | 'google';
@@ -46,8 +47,6 @@ export interface RawPost {
   reactions_count?: number;
   isHidden?: boolean;
   isReel?: boolean;
-  thumbnailUrl?: string;
-  videoUrl?: string;
 }
 
 export class PostsAggregatorService {
@@ -105,14 +104,15 @@ export class PostsAggregatorService {
         const mappedScheduledPosts: RawPost[] = relevantScheduledPosts.map(p => {
           const accountId = p.socialAccountIds[0];
           const account = accounts.find(a => a.id === accountId);
+          // Sử dụng helper function thay vì duplicate code
+          const media = buildMediaFromUrls(p.mediaUrls, p.thumbnailUrl);
 
           return {
             id: p.id,
             userId: p.userId,
             content: p.content,
-            mediaUrl: p.mediaUrls?.[0],
-            mediaUrls: p.mediaUrls,
-            link: p.link,
+            media: media.length > 0 ? media : undefined,
+            sharedLink: p.link,
             scheduledTime: p.scheduledTime,
             status: p.status,
             platform: p.platform,
@@ -132,8 +132,7 @@ export class PostsAggregatorService {
             comments_count: 0,
             reactions_count: 0,
             isHidden: false,
-            isReel: p.isReel,
-            thumbnailUrl: p.mediaUrls?.[0]
+            isReel: p.isReel
           };
         });
 
@@ -184,25 +183,21 @@ export class PostsAggregatorService {
     if (!fbPosts || fbPosts.length === 0) return [];
 
     return fbPosts.map((p: any) => {
-      const attachmentType = p.attachments?.data?.[0]?.type || '';
-      const hasVideoAttachment = attachmentType.toLowerCase().includes('video') ||
-        attachmentType === 'video_inline';
-      const hasVideoSource = !!p.source;
-      const isVideo = hasVideoAttachment || hasVideoSource;
-
-      const videoUrl = p.source ||
-        (hasVideoAttachment ? p.attachments?.data?.[0]?.url : undefined);
-
-      const thumbnailUrl = p.full_picture ||
-        p.attachments?.data?.[0]?.media?.image?.src;
+      // Sử dụng helper function - trả về { media, sharedLink }
+      const { media, sharedLink } = buildMediaFromFacebookPost(p);
+      const isVideo = media.some(m => m.type === 'video');
+      
+      // Pre-compute mediaType using centralized helper
+      const mediaType = determineMediaType(media, { hasSharedLink: !!sharedLink, isReel: isVideo });
 
       return {
         id: `fb_${p.id}`,
         userId: account.userId,
         content: p.message || p.story || '',
-        mediaUrl: thumbnailUrl,
-        mediaUrls: thumbnailUrl ? [thumbnailUrl] : [],
-        link: p.permalink_url,
+        media: media.length > 0 ? media : undefined,
+        mediaType,
+        permalink: p.permalink_url,
+        sharedLink, // Link mà user share (nếu có)
         scheduledTime: p.scheduled_publish_time ? new Date(p.scheduled_publish_time * 1000) : undefined,
         status: p.is_published ? 'PUBLISHED' : 'SCHEDULED',
         platform: 'facebook' as const,
@@ -222,8 +217,6 @@ export class PostsAggregatorService {
         comments_count: p.comments?.summary?.total_count || 0,
         reactions_count: p.reactions?.summary?.total_count || 0,
         isHidden: p.is_hidden || false,
-        videoUrl,
-        thumbnailUrl,
         isReel: isVideo
       };
     });
@@ -233,31 +226,35 @@ export class PostsAggregatorService {
     const googlePosts = await googleService.getPosts(account.providerId, account.accessToken);
     if (!googlePosts || googlePosts.length === 0) return [];
 
-    return googlePosts.map((p: any) => ({
-      id: `google_${p.name}`,
-      userId: account.userId,
-      content: p.summary || '',
-      mediaUrl: p.media?.[0]?.sourceUrl,
-      mediaUrls: p.media?.map((m: any) => m.sourceUrl) || [],
-      link: p.callToAction?.url,
-      status: 'PUBLISHED',
-      platform: 'google' as const,
-      socialAccountIds: [account.id],
-      createdAt: new Date(p.createTime),
-      updatedAt: new Date(p.updateTime),
-      accountName: account.name,
-      accountId: account.id,
-      account: {
-        id: account.id,
-        name: account.name,
-        avatarUrl: account.avatar,
-        providerId: account.providerId
-      },
-      like_count: 0,
-      comments_count: 0,
-      reactions_count: 0,
-      isReel: false
-    }));
+    return googlePosts.map((p: any) => {
+      // Sử dụng helper function thay vì duplicate code
+      const media = buildMediaFromGooglePost(p.media);
+
+      return {
+        id: `google_${p.name}`,
+        userId: account.userId,
+        content: p.summary || '',
+        media: media.length > 0 ? media : undefined,
+        sharedLink: p.callToAction?.url,
+        status: 'PUBLISHED',
+        platform: 'google' as const,
+        socialAccountIds: [account.id],
+        createdAt: new Date(p.createTime),
+        updatedAt: new Date(p.updateTime),
+        accountName: account.name,
+        accountId: account.id,
+        account: {
+          id: account.id,
+          name: account.name,
+          avatarUrl: account.avatar,
+          providerId: account.providerId
+        },
+        like_count: 0,
+        comments_count: 0,
+        reactions_count: 0,
+        isReel: false
+      };
+    });
   }
 
   private filterByDateRange(posts: RawPost[], startDate?: Date, endDate?: Date): RawPost[] {

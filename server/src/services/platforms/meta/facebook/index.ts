@@ -20,4 +20,4 @@ export { facebookPostService } from './posts.service';
 export { facebookMediaService } from './media.service';
 export { facebookInsightsService } from './insights.service';
 export { facebookStoriesService } from './stories.service';
-export { facebookReelsService, reelsService } from './reels.service';
+export { facebookReelsService } from './reels.service';

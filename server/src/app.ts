@@ -9,6 +9,7 @@ import postsRoutes from './routes/posts.routes';
 import soundsRoutes from './routes/sounds.routes';
 import socialAccountsRoutes from './routes/socialAccounts.routes';
 import aiRoutes from './routes/ai.routes';
+import insightsRoutes from './routes/insights.routes';
 
 import storiesRoutes from './routes/stories.routes';
 import calendarRoutes from './routes/calendar.routes';
@@ -50,6 +51,7 @@ app.use('/api/user', userRoutes);
 app.use('/api/facebook', facebookRoutes);
 app.use('/api/instagram', instagramRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/insights', insightsRoutes);
 
 app.use('/api/calendar', calendarRoutes);
 

@@ -6,10 +6,10 @@ import MediaUploader from './MediaUploader';
 import AIEnhanceModal from './AIEnhanceModal';
 import UrlInputModal from './UrlInputModal';
 import EditorToolbar from './EditorToolbar';
-import { uploadMediaFiles, createMediaFromUrl } from '@/features/posts/utils/mediaHelpers';
-import { aiService } from '@/services/aiService';
+import { uploadMediaFiles, createMediaFromUrl } from '@/common/utils/mediaUtils';
+import { aiService } from '@/common/services/aiService';
 import RichTextEditor from '@/components/RichTextEditor/RichTextEditor';
-import { stripHTML } from '@/utils/socialTextConverter';
+import { stripHTML } from '@/common/utils';
 
 class BaseEditor extends React.Component {
     constructor(props) {
@@ -31,7 +31,7 @@ class BaseEditor extends React.Component {
             const uploadedMedia = await uploadMediaFiles(files, onUploadStatusChange);
             setMedia([...media, ...uploadedMedia]);
         } catch {
-            
+            toast.error('Failed to upload media');
         }
     };
     removeMedia = (index) => {

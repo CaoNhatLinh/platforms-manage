@@ -5,7 +5,7 @@
 
 import { metaService } from '../services/platforms/meta';
 import { SocialAccount } from '../types';
-import { isVideoUrl, getMediaType } from '../utils/media.utils';
+import { isVideoUrl, getMediaType } from '../utils/mediaUtils';
 
 export interface UploadMediaOptions {
     mediaUrl: string;

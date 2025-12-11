@@ -30,6 +30,12 @@ export const instagramService = {
     // Insights
     getMediaInsights: instagramInsightsService.getMediaInsights,
     getStoryWithInsights: instagramInsightsService.getStoryWithInsights,
+    getAccountInsights: instagramInsightsService.getAccountInsights,
+    getAccountInfo: instagramInsightsService.getAccountInfo,
+    getRecentMediaWithInsights: instagramInsightsService.getRecentMediaWithInsights,
+    getAudienceDemographics: instagramInsightsService.getAudienceDemographics,
+    getFollowerGrowth: instagramInsightsService.getFollowerGrowth,
+    getDetailedAccountInsights: instagramInsightsService.getDetailedAccountInsights,
 
     // Utilities (backward compat)
     waitForContainer

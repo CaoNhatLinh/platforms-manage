@@ -6,7 +6,7 @@
 import axios from 'axios';
 import { BASE_URL, waitForContainer, getIgUserIdFromPage, isLikelyIgUserId } from './ig.common';
 import { handleMetaError } from '../common/meta.error';
-import { isVideoUrl } from '../../../../utils/media.utils';
+import { isVideoUrl } from '../../../../utils/mediaUtils';
 
 export const instagramStoriesService = {
     /**

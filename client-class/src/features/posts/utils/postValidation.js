@@ -1,12 +1,8 @@
-import { stripHTML } from '@/utils/socialTextConverter';
-export const isVideoMedia = (mediaItem) => {
-    if (!mediaItem) return false;
-    return (
-        mediaItem.type?.startsWith('video') ||
-        mediaItem.resource_type === 'video' ||
-        mediaItem.url?.match(/\.(mp4|mov|avi)$/i)
-    );
-};
+import { stripHTML } from '@/common/utils';
+import { isVideoMedia } from '@/common/utils';
+
+// Removed duplicate isVideoMedia - now imported from utils/mediaHelpers
+
 export const hasMixedMedia = (mediaList) => {
     if (!Array.isArray(mediaList) || mediaList.length <= 1) return false;
     const hasVideo = mediaList.some(m => isVideoMedia(m));
@@ -31,12 +27,12 @@ export const validateFacebookPost = (data, selectedAccounts, isReel = false) => 
                 : 'Facebook does not support mixing photos and videos in the same post.'
         };
     }
-    
+
     const videoCount = data.media?.filter(m => isVideoMedia(m)).length || 0;
     if (videoCount > 1 && !isReel) {
         return {
             valid: false,
-            error: 'Facebook chỉ hỗ trợ 1 video trong mỗi bài đăng. Vui lòng chọn 1 video hoặc sử dụng Instagram Carousel.'
+            error: 'Facebook supports only 1 video per post. Please select one video or use an Instagram Carousel.'
         };
     }
     if (isReel) {
@@ -60,34 +56,29 @@ export const validateInstagramPost = (data, selectedAccounts, isReel = false, is
     if (selectedAccounts.length === 0) return { valid: true };
     const mediaCount = data.media?.length || 0;
 
-    
+
     if (isStory) {
         if (mediaCount === 0) {
             return {
                 valid: false,
-                error: 'Instagram Stories yêu cầu 1 ảnh hoặc video.'
+                error: 'Instagram Stories requires 1 image or video.'
             };
         }
-        if (mediaCount > 1) {
-            return {
-                valid: false,
-                error: 'Instagram Stories chỉ hỗ trợ 1 ảnh hoặc 1 video mỗi story.'
-            };
-        }
+        // Removed single media check to allow bulk story upload
         return { valid: true };
     }
 
-    
+
     if (mediaCount === 0) {
         return {
             valid: false,
-            error: 'Instagram yêu cầu ít nhất 1 ảnh hoặc video để đăng bài.'
+            error: 'Instagram requires at least 1 image or video to post.'
         };
     }
     if (isReel) {
         const imageCount = data.media.filter(m => !isVideoMedia(m)).length;
         if (imageCount > 0) {
-            return { valid: false, error: 'Reels chỉ hỗ trợ video. Vui lòng xóa ảnh.' };
+            return { valid: false, error: 'Reels only support videos. Please remove images.' };
         }
     } else {
         if (mediaCount > 10) {
@@ -98,37 +89,37 @@ export const validateInstagramPost = (data, selectedAccounts, isReel = false, is
         }
     }
 
-    
+
     const hasGif = data.media?.some(m => isGifMedia(m));
     if (hasGif) {
         return {
             valid: false,
-            error: 'Instagram không hỗ trợ GIF. Vui lòng dùng ảnh JPEG/PNG hoặc video.'
+            error: 'Instagram does not support GIFs. Please use JPEG/PNG images or a video.'
         };
     }
 
-    
+
     const textContent = data.text ? stripHTML(data.text) : '';
     if (textContent.length > 2200) {
         return {
             valid: false,
-            error: `Caption vượt quá giới hạn Instagram (${textContent.length}/2200 ký tự).`
+            error: `Caption exceeds Instagram limit (${textContent.length}/2200 characters).`
         };
     }
 
-    
+
     const hashtags = textContent.match(/#[\w\u00C0-\u024F]+/g) || [];
     if (hashtags.length > 30) {
         return {
             valid: false,
-            error: `Vượt quá giới hạn hashtag của Instagram (${hashtags.length}/30).`
+            error: `Exceeded Instagram hashtag limit (${hashtags.length}/30).`
         };
     }
 
-    
+
     const mentions = textContent.match(/@[\w.]+/g) || [];
     if (mentions.length > 20) {
-        
+
         console.warn(`Instagram mention limit warning: ${mentions.length}/20`);
     }
 
@@ -157,19 +148,19 @@ export const validateScheduleTime = (scheduleTime, isStory = false) => {
     if (scheduleDate <= now) {
         return {
             valid: false,
-            error: 'Thời gian lên lịch không thể là thời điểm trong quá khứ.'
+            error: 'Scheduled time cannot be in the past.'
         };
     }
     if (scheduleDate < minTime) {
         return {
             valid: false,
-            error: `Thời gian lên lịch phải cách hiện tại ít nhất ${minMinutes} phút.`
+            error: `Scheduled time must be at least ${minMinutes} minutes from now.`
         };
     }
     if (scheduleDate > maxTime) {
         return {
             valid: false,
-            error: 'Thời gian lên lịch không được quá 29 ngày kể từ hiện tại.'
+            error: 'Scheduled time cannot be more than 29 days from now.'
         };
     }
     return { valid: true };
@@ -184,22 +175,17 @@ export const validatePost = (state) => {
     }
     const scheduleValidation = validateScheduleTime(scheduleTime, isStory);
     if (!scheduleValidation.valid) return scheduleValidation;
-    
+
     if (isStory) {
         const hasMedia = originalData?.media && originalData.media.length > 0;
         if (!hasMedia) {
             return {
                 valid: false,
-                error: 'Stories yêu cầu ít nhất 1 ảnh hoặc video.'
+                error: 'Stories require at least 1 image or video.'
             };
         }
-        
-        if (originalData.media.length > 1) {
-            return {
-                valid: false,
-                error: 'Stories chỉ hỗ trợ 1 ảnh hoặc 1 video mỗi story.'
-            };
-        }
+
+        // Removed single media check for bulk upload
         return { valid: true };
     }
     const fbData = getFinalPlatformData(state, 'facebook');

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { igPostsController } from '../controllers/platforms/meta/instagram';
+import { instagramPostsController } from '../controllers/features/posts/instagram.posts.controller';
 import { verifyToken } from '../middlewares/auth.middleware';
 
 const router = Router();
@@ -10,6 +10,6 @@ router.use(verifyToken);
 // ============================================
 // Instagram Posts Routes
 // ============================================
-router.post('/publish', igPostsController.publishToInstagram);
+router.post('/publish', instagramPostsController.publishToInstagram);
 
 export default router;

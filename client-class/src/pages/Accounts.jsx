@@ -1,10 +1,10 @@
 import React, { Component } from 'react';
-import { withUser } from '@/utils/hocs';
+import { withUser } from '@/common/utils/hocs';
 import AccountTable from '@/features/accounts/components/AccountTable';
 import { Facebook, Instagram, MapPin, ChevronDown } from 'lucide-react';
 import { getConnectedAccounts, disconnectAccount } from '@/features/accounts/services/accountService';
-import { connectFacebookAccount } from '@/utils/facebookOAuth';
-import { connectGoogleAccount } from '@/utils/googleOAuth';
+import { connectFacebookAccount } from '@/common/utils/facebookOAuth';
+import { connectGoogleAccount } from '@/common/utils/googleOAuth';
 import { toast } from 'react-hot-toast';
 class Accounts extends Component {
     constructor(props) {
@@ -19,10 +19,11 @@ class Accounts extends Component {
     }
     componentDidMount() {
         this.fetchAccounts();
-        document.addEventListener('mousedown', this.handleClickOutside);
+        // Dùng 'click' thay vì 'mousedown' để tránh đóng menu trước khi button onClick được trigger
+        document.addEventListener('click', this.handleClickOutside);
     }
     componentWillUnmount() {
-        document.removeEventListener('mousedown', this.handleClickOutside);
+        document.removeEventListener('click', this.handleClickOutside);
     }
     componentDidUpdate(prevProps) {
         if (prevProps.user !== this.props.user) {
@@ -53,36 +54,52 @@ class Accounts extends Component {
         }
     };
     handleConnectFacebook = async () => {
+        console.log('[Accounts] handleConnectFacebook called');
         this.setState({ isConnectMenuOpen: false });
-        const loadingToast = toast.loading('Connecting to Facebook...');
         const { user } = this.props;
+        console.log('[Accounts] User:', user);
+
         if (!user) {
-            toast.error('Please login first', { id: loadingToast });
+            console.log('[Accounts] No user found');
+            toast.error('Please login first');
             return;
         }
+
+        const loadingToast = toast.loading('Connecting to Facebook...');
+        console.log('[Accounts] Starting Facebook OAuth with userId:', user.uid);
+
         try {
             const result = await connectFacebookAccount(user.uid);
+            console.log('[Accounts] Facebook OAuth result:', result);
             toast.success(`Successfully connected ${result.count} Facebook/Instagram account(s)!`, { id: loadingToast });
             this.fetchAccounts();
         } catch (error) {
-            console.error("Failed to connect Facebook account", error);
+            console.error("[Accounts] Failed to connect Facebook account", error);
             toast.error(error.message || "Failed to connect Facebook account", { id: loadingToast });
         }
     };
     handleConnectGoogle = async () => {
+        console.log('[Accounts] handleConnectGoogle called');
         this.setState({ isConnectMenuOpen: false });
-        const loadingToast = toast.loading('Connecting to Google Business...');
         const { user } = this.props;
+        console.log('[Accounts] User:', user);
+
         if (!user) {
-            toast.error('Please login first', { id: loadingToast });
+            console.log('[Accounts] No user found');
+            toast.error('Please login first');
             return;
         }
+
+        const loadingToast = toast.loading('Connecting to Google Business...');
+        console.log('[Accounts] Starting Google OAuth with userId:', user.uid);
+
         try {
             const result = await connectGoogleAccount(user.uid);
+            console.log('[Accounts] Google OAuth result:', result);
             toast.success(`Successfully connected ${result.count} Google Business location(s)!`, { id: loadingToast });
             this.fetchAccounts();
         } catch (error) {
-            console.error("Failed to connect Google account", error);
+            console.error("[Accounts] Failed to connect Google account", error);
             toast.error(error.message || "Failed to connect Google Business", { id: loadingToast });
         }
     };
@@ -155,8 +172,8 @@ class Accounts extends Component {
                         Error loading accounts: {error}
                     </div>
                 ) : (
-                    <AccountTable 
-                        socialAccounts={socialAccounts || []} 
+                    <AccountTable
+                        socialAccounts={socialAccounts || []}
                         onDisconnect={this.handleDisconnect}
                     />
                 )}

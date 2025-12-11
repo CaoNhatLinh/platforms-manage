@@ -1569,15 +1569,7 @@ export interface MetaApiError {
   fbtrace_id?: string;
 }
 
-export interface MetaMediaItem {
-  id: string;
-  media_url?: string;
-  thumbnail_url?: string;
-  media_type: 'IMAGE' | 'VIDEO' | 'CAROUSEL_ALBUM';
-  permalink?: string;
-  caption?: string;
-  timestamp?: string;
-}
+
 
 export interface MetaInsightsValue {
   value: number | Record<string, number>;

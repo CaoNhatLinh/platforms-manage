@@ -5,12 +5,12 @@ import PostEditor from "./post/PostEditor";
 import AccountSelector from "./post/AccountSelector";
 import ComposerFooter from "./post/ComposerFooter";
 import Preview from "./Preview";
-import { postsService } from "@/services/postsService";
+import { postsService } from "@/common/services/postsService";
 import { PostStateManager } from "@/features/posts/utils/postStateManager";
 import { validatePost } from "@/features/posts/utils/postValidation";
 import { buildPostPayload, buildDraftPayload } from "@/features/posts/utils/payloadBuilder";
-import { postsQueueManager } from "@/services/postsQueueManager";
-import { postValidationService } from "@/services/postValidationService";
+import { postsQueueManager } from "@/common/services/postsQueueManager";
+import { postValidationService } from "@/common/services/postValidationService";
 
 class Composer extends Component {
   constructor(props) {

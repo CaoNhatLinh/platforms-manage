@@ -1,5 +1,5 @@
 import express from 'express';
-import { aiController } from '../controllers/ai.controller';
+import { aiController } from '../controllers/features/ai/ai.controller';
 import { verifyToken } from '../middlewares/auth.middleware';
 
 const router = express.Router();

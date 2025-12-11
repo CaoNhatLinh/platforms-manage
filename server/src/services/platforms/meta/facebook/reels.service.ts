@@ -113,6 +113,3 @@ export const facebookReelsService = {
         }
     }
 };
-
-// Backward compatibility - export cũ
-export const reelsService = facebookReelsService;

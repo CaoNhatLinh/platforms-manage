@@ -1,23 +1,19 @@
+import { isVideoUrl } from './mediaUtils';
+
 export interface ValidationResult {
     isValid: boolean;
     canSkip: boolean;
     reason?: string;
 }
 
-
-
-export const isVideoUrlPost = (url: string): boolean => {
-    return url.match(/\.(mp4|mov|avi|mkv|webm)$/i) !== null ||
-        url.includes('/video/') ||
-        url.includes('resource_type=video');
-};
-
+// Alias for backward compatibility
+export const isVideoUrlPost = isVideoUrl;
 
 export const hasMixedMedia = (mediaUrls: string[]): boolean => {
     if (!mediaUrls || mediaUrls.length <= 1) return false;
 
-    const hasVideo = mediaUrls.some(url => isVideoUrlPost(url));
-    const hasImage = mediaUrls.some(url => !isVideoUrlPost(url));
+    const hasVideo = mediaUrls.some(url => isVideoUrl(url));
+    const hasImage = mediaUrls.some(url => !isVideoUrl(url));
 
     return hasVideo && hasImage;
 };

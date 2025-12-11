@@ -1,19 +1,17 @@
 import React from 'react';
 import { Facebook, Instagram } from 'lucide-react';
 import { format } from 'date-fns';
+import { PostHoverSkeleton } from '@/components/Skeleton/PostSkeleton';
 
 const PostHoverPreview = ({ post, details, isLoading, position }) => {
     if (!post || !position) return null;
 
-    
-    
     const style = {
         top: position.y + 10,
         left: position.x + 10,
         zIndex: 9999
     };
 
-    
     if (typeof window !== 'undefined') {
         const previewWidth = 300;
         if (position.x + previewWidth > window.innerWidth) {
@@ -32,7 +30,6 @@ const PostHoverPreview = ({ post, details, isLoading, position }) => {
             className="fixed w-[300px] bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden pointer-events-none fade-in-up"
             style={style}
         >
-            {}
             <div className="flex items-center justify-between p-3 border-b border-slate-100 bg-slate-50/50">
                 <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-full bg-slate-200 overflow-hidden border border-white shadow-sm">
@@ -63,43 +60,52 @@ const PostHoverPreview = ({ post, details, isLoading, position }) => {
                 </div>
             </div>
 
-            {}
             <div className="p-3">
                 <p className="text-sm text-slate-700 line-clamp-2 whitespace-pre-wrap">
                     {post.content || <span className="italic text-slate-400">No caption</span>}
                 </p>
             </div>
 
-            {}
             <div className="grid grid-cols-3 gap-0 border-t border-slate-100">
                 <div className="text-center py-3 border-r border-slate-100">
-                    <p className="text-lg font-bold text-slate-800">
-                        {details?.reach || details?.impressions_unique || post.reach || 0}
-                    </p>
-                    <p className="text-[10px] text-slate-500 leading-tight">
-                        Accounts<br />reached
-                    </p>
+                    {isLoading ? (
+                        <PostHoverSkeleton />
+                    ) : (
+                        <>
+                            <p className="text-lg font-bold text-slate-800">
+                                {details?.reach || details?.impressions_unique || post.reach || 0}
+                            </p>
+                            <p className="text-[10px] text-slate-500 leading-tight">
+                                Accounts<br />reached
+                            </p>
+                        </>
+                    )}
                 </div>
                 <div className="text-center py-3 border-r border-slate-100">
-                    <p className="text-lg font-bold text-slate-800">
-                        {details?.reactions || details?.like_count || post.like_count || 0}
-                    </p>
-                    <p className="text-[10px] text-slate-500">Reactions</p>
+                    {isLoading ? (
+                        <PostHoverSkeleton />
+                    ) : (
+                        <>
+                            <p className="text-lg font-bold text-slate-800">
+                                {details?.reactions || details?.like_count || post.like_count || 0}
+                            </p>
+                            <p className="text-[10px] text-slate-500">Reactions</p>
+                        </>
+                    )}
                 </div>
                 <div className="text-center py-3">
-                    <p className="text-lg font-bold text-slate-800">
-                        {details?.comments || details?.comments_count || post.comments_count || 0}
-                    </p>
-                    <p className="text-[10px] text-slate-500">Comments</p>
+                    {isLoading ? (
+                        <PostHoverSkeleton />
+                    ) : (
+                        <>
+                            <p className="text-lg font-bold text-slate-800">
+                                {details?.comments || details?.comments_count || post.comments_count || 0}
+                            </p>
+                            <p className="text-[10px] text-slate-500">Comments</p>
+                        </>
+                    )}
                 </div>
             </div>
-
-            {}
-            {isLoading && (
-                <div className="px-3 py-2 bg-slate-50 border-t border-slate-100 text-center">
-                    <span className="text-xs text-slate-400">Loading insights...</span>
-                </div>
-            )}
         </div>
     );
 };

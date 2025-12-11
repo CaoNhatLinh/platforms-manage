@@ -3,7 +3,7 @@ import CalendarGrid from '@/features/planner/components/CalendarGrid';
 import { Plus, ChevronDown, Film, Layers, Circle } from 'lucide-react';
 import Composer from '@/features/posts/components/Composer';
 import { getConnectedAccounts } from '@/features/accounts/services/accountService';
-import { withUser } from '@/utils/hocs';
+import { withUser } from '@/common/utils/hocs';
 class Calendar extends Component {
     constructor(props) {
         super(props);

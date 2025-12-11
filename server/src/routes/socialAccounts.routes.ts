@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { socialAccountsController } from '../controllers/socialAccounts.controller';
+import { socialAccountsController } from '../controllers/features/accounts/accounts.controller';
 import { verifyToken } from '../middlewares/auth.middleware';
 
 const router = Router();
@@ -32,5 +32,5 @@ router.post('/:accountId/refresh-google-token', socialAccountsController.refresh
 router.get('/health', socialAccountsController.checkAllAccountsHealth);
 router.get('/:accountId/health', socialAccountsController.checkAccountHealth);
 router.post('/:accountId/validate', socialAccountsController.validateAccount);
-  
+
 export default router;

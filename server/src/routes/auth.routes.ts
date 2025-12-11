@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { verifyToken } from '../middlewares/auth.middleware';
-import * as authController from '../controllers/auth.controller';
+import { verifyAuth } from '../controllers/features/auth/auth.controller';
 
 const router = Router();
 
 
-router.get('/verify', verifyToken, authController.verifyAuth);
+router.get('/verify', verifyToken, verifyAuth);
 
 export default router;

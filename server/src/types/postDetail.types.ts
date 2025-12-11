@@ -134,11 +134,8 @@ export interface PostDetailDTO {
     content: string;
     caption?: string;
 
-    // Media
-    mediaUrl?: string;
-    mediaUrls?: string[];
-    thumbnailUrl?: string;
-    mediaItems?: MediaItem[];
+    // Media - sử dụng cấu trúc mới thống nhất
+    media?: MediaItem[];
 
     // Timestamps
     createdAt: string;
@@ -156,8 +153,8 @@ export interface PostDetailDTO {
     // Scheduled Info (chỉ cho scheduled posts)
     scheduled?: ScheduledPostInfo;
 
-    // External link
-    permalinkUrl?: string;
+    // External link - permalink đến bài viết
+    link?: string;
 
     // Additional metadata
     isHidden?: boolean;

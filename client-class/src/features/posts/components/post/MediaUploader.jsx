@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import { X, Play } from 'lucide-react';
-import { getCloudinaryVideoThumbnail } from '@/utils/mediaHelpers';
+import { getCloudinaryThumbnail } from '@/common/utils/mediaUtils';
 
 class MediaUploader extends Component {
     render() {
@@ -15,7 +15,7 @@ class MediaUploader extends Component {
                         {media.map((file, index) => {
                             const isVideo = file.type?.startsWith('video') || file.resource_type === 'video';
                             const rawSrc = file.url || (file instanceof File ? URL.createObjectURL(file) : file);
-                            const displaySrc = isVideo ? (getCloudinaryVideoThumbnail(rawSrc, 96, 96) || rawSrc) : rawSrc;
+                            const displaySrc = isVideo ? (getCloudinaryThumbnail(rawSrc, 96, 96) || rawSrc) : rawSrc;
 
                             return (
                                 <div key={index} className="relative w-24 h-24 flex-shrink-0 rounded-lg overflow-hidden border border-slate-200 group bg-slate-100">

@@ -1,7 +1,7 @@
 export const API_VERSIONS = {
-  META: 'v24.0',
+  META: 'v22.0',
   GOOGLE_BUSINESS: 'v4',
-  FACEBOOK_OAUTH: 'v18.0'
+  FACEBOOK_OAUTH: 'v22.0'
 } as const;
 
 const BASE_URLS = {

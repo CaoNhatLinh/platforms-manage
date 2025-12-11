@@ -1,4 +1,5 @@
 import React from 'react';
+
 const PostListSkeleton = ({ count = 5 }) => {
     return (
         <div className="space-y-2">
@@ -26,6 +27,7 @@ const PostListSkeleton = ({ count = 5 }) => {
         </div>
     );
 };
+
 export const PostGridSkeleton = ({ count = 6 }) => {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -58,6 +60,7 @@ export const PostGridSkeleton = ({ count = 6 }) => {
         </div>
     );
 };
+
 export const CalendarCellSkeleton = () => {
     return (
         <div className="border border-slate-200 bg-white p-2 min-h-[120px]">
@@ -70,4 +73,74 @@ export const CalendarCellSkeleton = () => {
         </div>
     );
 };
+
+export const PostDetailSkeleton = ({ platform = 'instagram' }) => {
+    const isFacebook = platform === 'facebook';
+    const gridCols = isFacebook ? 'grid-cols-4' : 'grid-cols-2';
+
+    return (
+        <div className="w-[65%] h-full p-6 overflow-y-auto bg-white scrollbar-thin animate-pulse">
+            {/* Title */}
+            <div className="h-7 w-32 bg-slate-200 rounded mb-6"></div>
+
+            {/* Metric Cards Grid */}
+            <div className={`grid ${gridCols} gap-4 mb-6`}>
+                {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="flex flex-col">
+                        <div className="flex items-center gap-1 mb-1">
+                            <div className="h-3 w-16 bg-slate-200 rounded"></div>
+                            <div className="w-3 h-3 rounded bg-slate-200"></div>
+                        </div>
+                        <div className="h-8 w-16 bg-slate-200 rounded"></div>
+                    </div>
+                ))}
+            </div>
+
+            {/* Interactions Card */}
+            <div className="bg-white rounded-lg p-6 border border-slate-200 mb-6">
+                <div className="flex items-center gap-1 mb-4">
+                    <div className="h-4 w-24 bg-slate-200 rounded"></div>
+                    <div className="w-3 h-3 rounded bg-slate-200"></div>
+                </div>
+                <div className="h-8 w-16 bg-slate-200 rounded mb-6"></div>
+                <div className={`grid ${gridCols} gap-4`}>
+                    {[1, 2, 3, 4].map((i) => (
+                        <div key={i}>
+                            <div className="flex items-center gap-1 mb-1">
+                                <div className="h-3 w-20 bg-slate-200 rounded"></div>
+                                <div className="w-2 h-2 rounded bg-slate-200"></div>
+                            </div>
+                            <div className="h-6 w-12 bg-slate-200 rounded"></div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Additional sections for Instagram */}
+            {!isFacebook && (
+                <>
+                    <div className="mb-6">
+                        <div className="h-5 w-24 bg-slate-200 rounded mb-4"></div>
+                        <div className="h-6 w-32 bg-slate-200 rounded mb-4"></div>
+                        <div className="h-48 bg-slate-100 rounded w-full"></div>
+                    </div>
+                    <div className="mb-6">
+                        <div className="h-5 w-24 bg-slate-200 rounded mb-4"></div>
+                        <div className="h-32 bg-slate-100 rounded w-full"></div>
+                    </div>
+                </>
+            )}
+        </div>
+    );
+};
+
+export const PostHoverSkeleton = () => {
+    return (
+        <div className="animate-pulse">
+            <div className="h-6 w-8 bg-slate-200 rounded mx-auto mb-1"></div>
+            <div className="h-3 w-12 bg-slate-100 rounded mx-auto"></div>
+        </div>
+    );
+};
+
 export default PostListSkeleton;

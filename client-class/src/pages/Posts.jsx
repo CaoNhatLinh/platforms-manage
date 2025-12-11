@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import { withRouter, withUser } from "@/utils/hocs";
+import { withRouter, withUser } from "@/common/utils/hocs";
 import { getConnectedAccounts } from "@/features/accounts/services/accountService";
 import { format } from "date-fns";
 import {
@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import PostCard from "@/features/posts/components/PostCard";
 import PostListSkeleton, { PostGridSkeleton } from "@/components/Skeleton/PostSkeleton";
-import { postsService } from "@/services/postsService";
+import { postsService } from "@/common/services/postsService";
 class Posts extends Component {
     constructor(props) {
         super(props);
@@ -383,8 +383,8 @@ class Posts extends Component {
                             <button
                                 onClick={() => this.setState({ viewMode: "list" })}
                                 className={`p-2 rounded-md transition-all ${viewMode === "list"
-                                    ? "bg-white texte-600 shadow-sm"
-                                    : "text-slate-50ver:text-slate-700"
+                                    ? "bg-white text-blue-600 shadow-sm"
+                                    : "text-slate-500 hover:text-slate-700"
                                     }`}
                             >
                                 <List size={18} />
@@ -392,8 +392,8 @@ class Posts extends Component {
                             <button
                                 onClick={() => this.setState({ viewMode: "grid" })}
                                 className={`p-2 rounded-md transition-all ${viewMode === "grid"
-                                    ? "bg-white texte-600 shadow-sm"
-                                    : "text-slate-50ver:text-slate-700"
+                                    ? "bg-white text-blue-600 shadow-sm"
+                                    : "text-slate-500 hover:text-slate-700"
                                     }`}
                             >
                                 <LayoutGrid size={18} />
@@ -405,8 +405,8 @@ class Posts extends Component {
                                     key={f.id}
                                     onClick={() => this.setState({ filter: f.id })}
                                     className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${filter === f.id
-                                        ? "bg-blue-600 texite shadow-md shadow-blue-200"
-                                        : "bg-white text-s-600 border border-slate-200 hover:bg-slate-50"
+                                        ? "bg-blue-600 text-white shadow-md shadow-blue-200"
+                                        : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
                                         }`}
                                 >
                                     {f.label}
@@ -445,7 +445,7 @@ class Posts extends Component {
                                 <PostListSkeleton count={4} />
                             )
                         ) : (
-                            <div className="h-4 w-full" /> 
+                            <div className="h-4 w-full" />
                         )}
                     </div>
                 )}

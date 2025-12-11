@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { soundsController } from '../controllers/sounds.controller';
+import { soundsController } from '../controllers/features/music/sounds.controller';
 
 const router = Router();
 

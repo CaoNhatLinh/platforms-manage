@@ -1,10 +1,12 @@
-import React, { useEffect } from "react";
-function GoogleCallback() {
-  useEffect(() => {
+import React, { Component } from "react";
+
+class GoogleCallback extends Component {
+  componentDidMount() {
     const urlParams = new URLSearchParams(window.location.search);
     const success = urlParams.get("success");
     const count = urlParams.get("count");
     const error = urlParams.get("error");
+    
     if (window.opener) {
       if (error) {
         window.opener.postMessage(
@@ -29,8 +31,10 @@ function GoogleCallback() {
     } else {
       window.location.href = "/accounts";
     }
-  }, []);
-  return (
+  }
+
+  render() {
+    return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50">
       <div className="text-center">
         <div className="w-16 h-16 border-4 border-green-200 border-t-green-600 rounded-full animate-spin mx-auto mb-4"></div>
@@ -40,6 +44,8 @@ function GoogleCallback() {
         </p>
       </div>
     </div>
-  );
+    );
+  }
 }
+
 export default GoogleCallback;

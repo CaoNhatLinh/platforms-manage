@@ -2,8 +2,8 @@ import React, { Component } from 'react';
 import { X, Copy, RefreshCw, CheckCircle2, Sparkles, ChevronLeft, ChevronRight, Settings, AlertTriangle } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { apiClient } from '@/features/auth/services/authService';
-import { aiService } from '@/services/aiService';
-import { markdownToHtml } from '@/utils/markdownToHtml';
+import { aiService } from '@/common/services/aiService';
+import { markdownToHtml } from '@/common/utils/markdownToHtml';
 
 class AIEnhanceModal extends Component {
     constructor(props) {
@@ -69,9 +69,9 @@ class AIEnhanceModal extends Component {
             const errorMessage = error.message || '';
 
             if (errorMessage.includes('Quota') || error.response?.status === 429) {
-                this.setState({ quotaError: 'Quota exceeded. Vui lòng thử lại sau.' });
+                this.setState({ quotaError: 'Quota exceeded. Please try again later.' });
             } else {
-                toast.error('Không thể enhance text. Vui lòng thử lại.');
+                toast.error('Unable to enhance text. Please try again.');
             }
         } finally {
             this.setState({ isEnhancing: false });
@@ -93,13 +93,13 @@ class AIEnhanceModal extends Component {
         try {
             await navigator.clipboard.writeText(textToCopy);
             this.setState({ copied: true });
-            toast.success('Đã copy!');
+            toast.success('Copied!');
             setTimeout(() => {
                 this.setState({ copied: false });
             }, 2000);
         } catch (error) {
             console.error('Failed to copy:', error);
-            toast.error('Không thể copy');
+            toast.error('Unable to copy');
         }
     };
 
@@ -233,7 +233,7 @@ class AIEnhanceModal extends Component {
                                             </div>
                                         </div>
                                         <p className="mt-4 text-sm font-medium text-purple-600 animate-pulse">
-                                            AI đang enhance nội dung...
+                                            AI is enhancing the content...
                                         </p>
                                     </div>
                                 ) : hasEnhancedText ? (
@@ -246,7 +246,7 @@ class AIEnhanceModal extends Component {
                                 ) : (
                                     <div className="p-8 bg-slate-50 border border-slate-200 rounded-lg text-center min-h-[200px] flex flex-col items-center justify-center">
                                         <Sparkles className="w-12 h-12 text-slate-300 mb-4" />
-                                        <p className="text-slate-500 mb-4">Bấm nút bên dưới để AI enhance nội dung</p>
+                                        <p className="text-slate-500 mb-4">Click the button below to have AI enhance the content</p>
                                         <button
                                             onClick={this.handleEnhance}
                                             className="px-6 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-lg shadow-md hover:shadow-lg transition-all flex items-center gap-2"
@@ -359,7 +359,7 @@ class AIEnhanceModal extends Component {
                             {copied ? (
                                 <>
                                     <CheckCircle2 size={16} className="text-green-500" />
-                                    <span>Đã copy!</span>
+                                    <span>Copied!</span>
                                 </>
                             ) : (
                                 <>
@@ -390,7 +390,7 @@ class AIEnhanceModal extends Component {
                                 disabled={!hasEnhancedText || isEnhancing}
                                 className="px-6 py-2 text-sm font-medium text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-lg shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                Sử dụng
+                                Apply
                             </button>
                         </div>
                     </div>

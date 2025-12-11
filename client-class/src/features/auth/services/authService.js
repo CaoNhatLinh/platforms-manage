@@ -1,6 +1,6 @@
 import axios from 'axios';
-import { API_BASE_URL } from '@/constants/config';
-import { logError } from '@/utils/helpers';
+import { API_BASE_URL } from '@/common/constants/config';
+import { logError } from '@/common/utils';
 import { auth, googleProvider } from '@/firebase';
 import { signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
 export const apiClient = axios.create({

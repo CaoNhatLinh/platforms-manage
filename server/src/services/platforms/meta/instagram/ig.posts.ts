@@ -8,7 +8,7 @@ import { BASE_URL, waitForContainer, getIgUserIdFromPage, isLikelyIgUserId } fro
 import { instagramMediaService } from './ig.media';
 import { handleMetaError } from '../common/meta.error';
 import { RawPost } from '../../../orchestrators/aggregator.orchestrator';
-import { isVideoUrl } from '../../../../utils/media.utils';
+import { isVideoUrl, buildMediaFromInstagramPost, normalizeMediaType } from '../../../../utils/mediaUtils';
 
 export const instagramPostsService = {
     /**
@@ -26,32 +26,34 @@ export const instagramPostsService = {
             avatarExists: !!account.avatar
         });
 
-        return igMedia.map((m: any) => ({
-            id: `ig_${m.id}`,
-            userId: account.userId,
-            content: m.caption || '',
-            mediaUrl: m.media_url || m.thumbnail_url,
-            mediaUrls: m.children?.data?.map((child: any) => child.media_url || child.thumbnail_url)
-                || (m.media_url ? [m.media_url] : []),
-            link: m.permalink,
-            status: 'PUBLISHED',
-            platform: 'instagram',
-            socialAccountIds: [account.id],
-            createdAt: new Date(m.timestamp),
-            updatedAt: new Date(m.timestamp),
-            isReel: m.media_type === 'VIDEO' || m.media_product_type === 'REELS',
-            accountName: account.name,
-            accountId: account.id,
-            account: {
-                id: account.id,
-                name: account.name,
-                avatarUrl: account.avatar || `https://graph.facebook.com/${account.providerId}/picture?type=square`,
-                providerId: account.providerId
-            },
-            like_count: m.like_count || 0,
-            comments_count: m.comments_count || 0,
-            thumbnailUrl: m.thumbnail_url
-        }));
+        return igMedia.map((m: any) => {
+            // Sử dụng centralized helper function
+            const media = buildMediaFromInstagramPost(m);
+
+            return {
+                id: `ig_${m.id}`,
+                userId: account.userId,
+                content: m.caption || '',
+                media: media.length > 0 ? media : undefined,
+                link: m.permalink,
+                status: 'PUBLISHED',
+                platform: 'instagram',
+                socialAccountIds: [account.id],
+                createdAt: new Date(m.timestamp),
+                updatedAt: new Date(m.timestamp),
+                isReel: m.media_type === 'VIDEO' || m.media_product_type === 'REELS',
+                accountName: account.name,
+                accountId: account.id,
+                account: {
+                    id: account.id,
+                    name: account.name,
+                    avatarUrl: account.avatar || `https://graph.facebook.com/${account.providerId}/picture?type=square`,
+                    providerId: account.providerId
+                },
+                like_count: m.like_count || 0,
+                comments_count: m.comments_count || 0
+            };
+        });
     },
 
     /**

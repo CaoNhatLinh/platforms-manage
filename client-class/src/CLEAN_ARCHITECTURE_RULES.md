@@ -15,7 +15,7 @@ Clean Architecture trên Client (React) tập trung vào việc tách biệt **U
 - **Features:** Gom nhóm các thành phần liên quan đến một domain cụ thể.
 
 ### 2. Dependency Rule [Icon: ArrowDown]
-- Components **không nên** gọi trực tiếp `fetch` hoặc `axios`.
+- Components **should not** call `fetch` or `axios` directly.
 - Components **nên** gọi qua Services.
 - Feature này **hạn chế** import trực tiếp từ feature khác (trừ khi là feature `shared` hoặc `core`).
 
@@ -63,7 +63,7 @@ src/features/posts/
 ```
 
 **Quy tắc:**
-- [ ] Code trong `features/A` KHÔNG ĐƯỢC import relative path lằng nhằng từ `features/B`.
+- [ ] Code in `features/A` should NOT import via messy relative paths from `features/B`.
 - [ ] Nếu `features/A` và `features/B` cần dùng chung component -> Move vào `src/components/`.
 - [ ] Nếu component quá phức tạp -> Tách nhỏ thành sub-components ngay trong feature.
 
@@ -152,8 +152,8 @@ class PostCard extends Component {
 
 **Rules:**
 - Là plain JS objects/classes/functions.
-- **KHÔNG** chứa React lifecycle hay JSX.
-- **KHÔNG** chứa logic hiển thị (toast, alert - trừ khi inject mechanism).
+- **SHOULD NOT** contain React lifecycle or JSX.
+- **SHOULD NOT** contain display/UI logic (toast, alert - unless inject mechanism is used).
 - Return Promise (data) hoặc throw Error.
 - Input/Output nên được normalized (Mappers) nếu API trả về data xấu.
 
@@ -359,15 +359,15 @@ class Button extends Component {
 - [Icon: XCircle] **API in render():** Gọi API trong method render. -> Chuyển sang lifecycle methods.
 - [Icon: XCircle] **Hardcoded Strings:** Text hiển thị nhiều nơi, Magic numbers. -> Move vào Constants.
 - [Icon: XCircle] **Direct State Mutation:** `this.state.value = 'new'` -> Luôn dùng `this.setState()`.
-- [Icon: XCircle] **Missing Cleanup:** Không cleanup subscriptions/timers trong `componentWillUnmount`.
+- [Icon: XCircle] **Missing Cleanup:** Did not clean up subscriptions/timers in `componentWillUnmount`.
 
 ---
 
 ## Review Checklist
 
-- [ ] Component có "Clean" không? (Logic tách riêng khỏi render).
+- [ ] Is component 'Clean'? (Logic separated from render).
 - [ ] Presentational vs Container được phân tách rõ ràng?
-- [ ] API calls có nằm trong Services không?
+- [ ] Are API calls placed in Services?
 - [ ] Lifecycle methods được sử dụng đúng cách?
 - [ ] File nằm đúng Feature folder chưa?
 - [ ] Naming: PascalCase cho Component (`PostCard.jsx`), camelCase cho services/utils (`posts.service.js`).

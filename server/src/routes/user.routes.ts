@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { verifyToken } from '../middlewares/auth.middleware';
-import { userController } from '../controllers/user.controller';
+import { userController } from '../controllers/features/user/user.controller';
 
 const router = Router();
 router.use(verifyToken);
@@ -11,4 +11,3 @@ router.delete('/account', userController.deleteAccount);
 
 
 export default router;
-    

@@ -1,12 +1,12 @@
 
 import { Router } from 'express';
-import { postsController } from '../controllers/posts/posts.controller';
-import { draftsController } from '../controllers/posts/drafts.controller';
-import { facebookPostsController } from '../controllers/posts/facebook.posts.controller';
-import { scheduledPostsController } from '../controllers/posts/scheduledPosts.controller';
+import { postsController } from '../controllers/features/posts/posts.controller';
+import { draftsController } from '../controllers/features/posts/drafts.controller';
+import { facebookPostsController } from '../controllers/features/posts/facebook.posts.controller';
+import { scheduledPostsController } from '../controllers/features/posts/scheduledPosts.controller';
 import { verifyToken } from '../middlewares/auth.middleware';
 import { validatePublishRules } from '../middlewares/validation.middleware';
-import { bulkReelsController } from '../controllers/posts/bulkReels.controller';
+import { bulkReelsController } from '../controllers/features/posts/bulkReels.controller';
 const router = Router();
 
 router.use(verifyToken);

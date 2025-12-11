@@ -9,9 +9,10 @@ import { postMapper } from '../mappers/post.mapper';
 import { postsRepository } from '../repositories/posts.repository';
 import { PostDTO } from '../types/dtos';
 import { SocialAccount } from '../types';
+import { buildMediaFromUrls, buildMediaFromFacebookPost, determineMediaType, isVideoUrl } from '../utils/mediaUtils';
 
 export interface AggregatedPostsOptions {
-    userId: string; // Required for fetching scheduled posts
+    userId: string;
     accountIds?: string[];
     startDate?: Date;
     endDate?: Date;
@@ -26,53 +27,43 @@ export class PostsHandler {
     /**
      * Parse post ID to determine platform and extract real ID
      */
-    parsePostId(postId: string): { platform: string; realId: string } {
+    parsePostId(postId: string): { platform: string; realId: string; isStory?: boolean } {
+        if (postId.startsWith('fb_story_')) return { platform: 'facebook', realId: postId.replace('fb_story_', ''), isStory: true };
+        if (postId.startsWith('ig_story_')) return { platform: 'instagram', realId: postId.replace('ig_story_', ''), isStory: true };
         if (postId.startsWith('fb_')) return { platform: 'facebook', realId: postId.replace('fb_', '') };
         if (postId.startsWith('ig_')) return { platform: 'instagram', realId: postId.replace('ig_', '') };
         if (postId.startsWith('google_')) return { platform: 'google', realId: postId.replace('google_', '') };
         if (postId.startsWith('scheduled_')) return { platform: 'scheduled', realId: postId.replace('scheduled_', '') };
-
-        // Fallback for raw IDs if needed, or throw
         throw new Error(`Unknown post ID format: ${postId}`);
     }
 
-    /**
-     * Get a single post by ID details
-     */
     async getPost(postId: string, accounts: SocialAccount[]): Promise<PostDTO | null> {
         const { platform, realId } = this.parsePostId(postId);
 
-        // Handle Scheduled Post explicitly
         if (platform === 'scheduled') {
             const scheduledPost = await postsRepository.getPostById(realId);
-            // TODO: Map scheduledPost to PostDTO better if needed, currently returning likely DB shape
-            // But we need PostDTO. Mappers for DB entity -> DTO might be needed.
-            // For now, assuming scheduledPost fits PostDTO roughly or needs manual mapping
-            // Simulating mapping for now as placeholder or using simple cast if compatible
             if (!scheduledPost) return null;
-            // Manual map for scheduled post (simple)
+
+            // Sử dụng centralized helper functions
+            const media = buildMediaFromUrls(scheduledPost.mediaUrls, scheduledPost.thumbnailUrl);
+
             return {
                 id: postMapperKey(scheduledPost.id, 'scheduled'),
                 content: scheduledPost.content,
                 platform: scheduledPost.platform as any,
                 status: scheduledPost.status as any,
+                visibility: 'private',
                 userId: scheduledPost.userId,
                 accountId: scheduledPost.socialAccountIds?.[0] || '',
-                accountName: 'Unknown', // Need to look up account
+                accountName: 'Unknown',
                 createdAt: scheduledPost.createdAt || new Date(),
                 updatedAt: scheduledPost.updatedAt || new Date(),
                 scheduledTime: scheduledPost.scheduledTime,
-                mediaUrls: scheduledPost.mediaUrls,
-                mediaType: 'image' // simplify
+                media: media.length > 0 ? media : undefined,
+                mediaType: determineMediaType(media, { isReel: scheduledPost.isReel })
             } as PostDTO;
         }
 
-        // Find account for the post
-        // We iterate accounts to find one that can fetch this post? 
-        // Or we assume the caller knows the account? 
-        // Usually we need to find the account that owns the post. 
-        // For public posts we might need page token. 
-        // Let's assume we search match in accounts list if possible, or try first valid account for platform.
         const account = accounts.find(acc => {
             if (platform === 'facebook' && acc.provider === 'facebook_page') return true;
             if (platform === 'instagram' && acc.provider === 'instagram_business') return true;
@@ -96,7 +87,6 @@ export class PostsHandler {
             }
 
             if (rawPost) {
-                // Merge raw post with account info for mapper
                 const enrichedPost = {
                     ...rawPost,
                     platform,
@@ -198,7 +188,7 @@ export class PostsHandler {
                         account: acc ? { id: acc.id, name: acc.name, avatarUrl: acc.avatar, providerId: acc.providerId } : undefined,
                         status: p.status as any,
                         visibility: 'private',
-                        mediaType: p.mediaUrls && p.mediaUrls.length > 0 ? (p.isReel ? 'video' : 'image') : 'text',
+                        mediaType: determineMediaType(buildMediaFromUrls(p.mediaUrls), { isReel: p.isReel }),
                         mediaUrls: p.mediaUrls,
                         thumbnailUrl: p.mediaUrls?.[0],
                         scheduledTime: p.scheduledTime,
@@ -272,7 +262,11 @@ export class PostsHandler {
      */
     async getPostWithDetails(postId: string, accounts: SocialAccount[], userId: string): Promise<{ postData: any; found: boolean }> {
         try {
-            const { platform, realId } = this.parsePostId(postId);
+            const { platform, realId, isStory } = this.parsePostId(postId);
+
+            if (isStory) {
+                return await this.fetchStoryDetails(postId, platform, realId, accounts, userId);
+            }
 
             if (platform === 'facebook') {
                 return await this.fetchFacebookPostDetails(realId, accounts, userId);
@@ -298,7 +292,7 @@ export class PostsHandler {
                             mediaUrl: firebasePost.mediaUrls?.[0],
                             mediaUrls: firebasePost.mediaUrls,
                             thumbnailUrl: firebasePost.mediaUrls?.[0],
-                            link: firebasePost.link,
+                            permaLink: firebasePost.link,
                             platform: firebasePost.platform,
                             status: firebasePost.status,
                             createdAt: firebasePost.createdAt,
@@ -319,77 +313,132 @@ export class PostsHandler {
 
     /**
      * Fetch Facebook post with full engagement details
+     * Nếu post là video, sẽ lấy thêm embed_html để frontend có thể hiển thị player nhúng
      */
     private async fetchFacebookPostDetails(postId: string, accounts: SocialAccount[], userId: string): Promise<{ postData: any; found: boolean }> {
-        const account = accounts.find(acc => acc.provider === 'facebook_page');
-        if (!account) return { postData: null, found: false };
+        const fbAccounts = accounts.filter(acc => acc.provider === 'facebook_page');
+        if (fbAccounts.length === 0) return { postData: null, found: false };
 
-        try {
-            const fbPost = await metaService.facebook.getPost(postId, account.accessToken);
-            if (!fbPost) return { postData: null, found: false };
+        let targetAccount = fbAccounts.find(acc => postId.startsWith(`${acc.providerId}_`));
+        let accountsToTry = targetAccount ? [targetAccount] : fbAccounts;
 
-            const postData = {
-                id: `fb_${fbPost.id}`,
-                userId,
-                content: fbPost.message || fbPost.story || '',
-                mediaUrl: fbPost.full_picture,
-                mediaUrls: fbPost.attachments?.data?.[0]?.media?.image?.src
-                    ? [fbPost.attachments.data[0].media.image.src]
-                    : (fbPost.full_picture ? [fbPost.full_picture] : []),
-                link: fbPost.permalink_url,
-                scheduledTime: fbPost.scheduled_publish_time ? new Date(fbPost.scheduled_publish_time * 1000) : undefined,
-                status: fbPost.is_published ? 'PUBLISHED' : 'SCHEDULED',
-                platform: 'facebook',
-                socialAccountIds: [account.id],
-                createdAt: new Date(fbPost.created_time),
-                updatedAt: fbPost.updated_time ? new Date(fbPost.updated_time) : new Date(fbPost.created_time),
-                account: {
-                    id: account.id,
-                    name: account.name,
-                    avatar: account.avatar
-                },
-                engagement: {
-                    totalReactions: fbPost.reactions?.summary?.total_count || 0,
-                    totalLikes: fbPost.likes?.summary?.total_count || 0,
-                    totalComments: fbPost.comments?.summary?.total_count || 0,
-                    totalShares: fbPost.shares?.count || 0,
-                    reactionsBreakdown: {
-                        like: fbPost.reactions_like?.summary?.total_count || 0,
-                        love: fbPost.reactions_love?.summary?.total_count || 0,
-                        care: fbPost.reactions_care?.summary?.total_count || 0,
-                        haha: fbPost.reactions_haha?.summary?.total_count || 0,
-                        wow: fbPost.reactions_wow?.summary?.total_count || 0,
-                        sad: fbPost.reactions_sad?.summary?.total_count || 0,
-                        angry: fbPost.reactions_angry?.summary?.total_count || 0
+        let lastError: any = null;
+        for (const account of accountsToTry) {
+            try {
+                const fbPost = await metaService.facebook.getPost(postId, account.accessToken);
+                if (!fbPost) continue;
+
+                // Sử dụng centralized helper
+                const { media, sharedLink } = buildMediaFromFacebookPost(fbPost);
+                const attachType = fbPost.attachments?.data?.[0]?.type?.toLowerCase() || '';
+                const isVideoPost = fbPost.status_type === 'added_video' || attachType === 'video_inline' || attachType === 'video';
+                const isLinkPost = attachType === 'share';
+
+                const postData = {
+                    id: `fb_${fbPost.id}`,
+                    userId,
+                    content: fbPost.message || fbPost.story || '',
+                    media: media.length > 0 ? media : undefined,
+                    mediaType: determineMediaType(media, { isReel: isVideoPost, hasSharedLink: !!sharedLink }),
+                    permaLink: fbPost.permalink_url,
+                    sharedLink, // Link mà user share (nếu có)
+                    scheduledTime: fbPost.scheduled_publish_time ? new Date(fbPost.scheduled_publish_time * 1000) : undefined,
+                    status: fbPost.is_published ? 'PUBLISHED' : 'SCHEDULED',
+                    platform: 'facebook',
+                    socialAccountIds: [account.id],
+                    createdAt: new Date(fbPost.created_time),
+                    updatedAt: fbPost.updated_time ? new Date(fbPost.updated_time) : new Date(fbPost.created_time),
+                    account: {
+                        id: account.id,
+                        name: account.name,
+                        avatar: account.avatar
+                    },
+                    engagement: {
+                        totalReactions: fbPost.reactions?.summary?.total_count || 0,
+                        totalLikes: fbPost.likes?.summary?.total_count || 0,
+                        totalComments: fbPost.comments?.summary?.total_count || 0,
+                        totalShares: fbPost.shares?.count || 0,
+                        reactionsBreakdown: {
+                            like: fbPost.reactions_like?.summary?.total_count || 0,
+                            love: fbPost.reactions_love?.summary?.total_count || 0,
+                            care: fbPost.reactions_care?.summary?.total_count || 0,
+                            haha: fbPost.reactions_haha?.summary?.total_count || 0,
+                            wow: fbPost.reactions_wow?.summary?.total_count || 0,
+                            sad: fbPost.reactions_sad?.summary?.total_count || 0,
+                            angry: fbPost.reactions_angry?.summary?.total_count || 0
+                        }
+                    },
+                    comments: fbPost.comments?.data?.map((c: any) => ({
+                        id: c.id,
+                        message: c.message,
+                        createdAt: c.created_time,
+                        likeCount: c.like_count || 0,
+                        from: c.from ? {
+                            id: c.from.id,
+                            name: c.from.name,
+                            picture: c.from.picture?.data?.url
+                        } : undefined
+                    })) || [],
+                    isHidden: fbPost.is_hidden || false,
+                    author: fbPost.from ? {
+                        id: fbPost.from.id,
+                        name: fbPost.from.name,
+                        picture: fbPost.from.picture?.data?.url
+                    } : undefined,
+                    insights: null as any  // Sẽ được populate từ API calls bên dưới
+                };
+
+                // Tính interactions từ engagement data (luôn có sẵn)
+                const interactions = (fbPost.reactions?.summary?.total_count || 0) +
+                    (fbPost.comments?.summary?.total_count || 0) +
+                    (fbPost.shares?.count || 0);
+
+                // Fetch post insights từ Edge endpoint (gọi riêng)
+                try {
+                    const postInsights = await metaService.facebook.getPostInsights(postId, account.accessToken);
+                    if (postInsights) {
+                        postData.insights = {
+                            // Sử dụng field views từ getPostInsights (đã structured)
+                            views: postInsights.views || 0,
+                            interactions: interactions,
+                            clicks: postInsights.post_clicks || 0
+                        };
+                    } else {
+                        postData.insights = { views: 0, interactions, clicks: 0 };
                     }
-                },
-                comments: fbPost.comments?.data?.map((c: any) => ({
-                    id: c.id,
-                    message: c.message,
-                    createdAt: c.created_time,
-                    likeCount: c.like_count || 0,
-                    from: c.from ? {
-                        id: c.from.id,
-                        name: c.from.name,
-                        picture: c.from.picture?.data?.url
-                    } : undefined
-                })) || [],
-                isHidden: fbPost.is_hidden || false,
-                videoUrl: fbPost.source,
-                thumbnailUrl: fbPost.full_picture,
-                mediaType: fbPost.source || fbPost.status_type === 'added_video' ? 'video' : 'image',
-                author: fbPost.from ? {
-                    id: fbPost.from.id,
-                    name: fbPost.from.name,
-                    picture: fbPost.from.picture?.data?.url
-                } : undefined
-            };
+                } catch (insightError: any) {
+                    console.log(`[PostsHandler] Post insights not available for ${postId}`);
+                    postData.insights = { views: 0, interactions, clicks: 0 };
+                }
 
-            return { postData, found: true };
-        } catch (error: any) {
-            console.error(`[PostsHandler] fetchFacebookPostDetails error:`, error.message);
-            return { postData: null, found: false };
+                // Nếu là video, lấy thêm video insights
+                if (isVideoPost && fbPost.object_id) {
+                    try {
+                        const videoInsights = await metaService.facebook.getVideoInsights(fbPost.object_id, account.accessToken);
+                        if (videoInsights) {
+                            postData.insights = {
+                                ...postData.insights,
+                                views: videoInsights.total_video_views || postData.insights?.views || 0,
+                                avgWatchTime: videoInsights.total_video_avg_time_watched || 0,
+                                completeViews: videoInsights.total_video_complete_views || 0
+                            };
+                        }
+                    } catch (videoError: any) {
+                        console.log(`[PostsHandler] Video Insights not available for ${fbPost.object_id}`);
+                    }
+                }
+
+                return { postData, found: true };
+            } catch (error: any) {
+                console.error(`[PostsHandler] Error with account ${account.name}:`, error.message);
+                lastError = error;
+                continue;
+            }
         }
+        if (lastError) {
+            console.error(`[PostsHandler] fetchFacebookPostDetails failed for all accounts:`, lastError.message);
+        }
+        return { postData: null, found: false };
     }
 
     /**
@@ -398,20 +447,45 @@ export class PostsHandler {
     private async fetchInstagramPostDetails(mediaId: string, accounts: SocialAccount[], userId: string): Promise<{ postData: any; found: boolean }> {
         const instagramAccounts = accounts.filter(acc => acc.provider === 'instagram_business');
 
+        // Skip story IDs - stories có API riêng
+        if (mediaId.startsWith('story_') || mediaId.includes('story')) {
+            console.log(`[PostsHandler] Skipping story ID: ${mediaId}`);
+            return { postData: null, found: false };
+        }
+
         for (const account of instagramAccounts) {
             try {
                 const igMedia = await metaService.instagram.getInstagramPost(mediaId, account.accessToken);
 
                 if (igMedia) {
+                    // Build media array
+                    const isVideo = igMedia.media_type === 'VIDEO' || igMedia.media_product_type === 'REELS';
+                    const media: { type: 'image' | 'video'; url: string; thumbnailUrl?: string }[] = [];
+
+                    // Carousel có children
+                    if (igMedia.children?.data) {
+                        igMedia.children.data.forEach((child: any) => {
+                            media.push({
+                                type: child.media_type === 'VIDEO' ? 'video' : 'image',
+                                url: child.media_url || child.thumbnail_url,
+                                thumbnailUrl: child.thumbnail_url || child.media_url
+                            });
+                        });
+                    } else if (igMedia.media_url) {
+                        media.push({
+                            type: isVideo ? 'video' : 'image',
+                            url: igMedia.media_url,
+                            thumbnailUrl: igMedia.thumbnail_url || igMedia.media_url
+                        });
+                    }
+
                     const postData = {
                         id: `ig_${igMedia.id}`,
                         userId,
                         content: igMedia.caption || '',
-                        mediaUrl: igMedia.media_url || igMedia.thumbnail_url,
-                        mediaUrls: igMedia.children?.data?.map((child: any) =>
-                            child.media_url || child.thumbnail_url
-                        ) || (igMedia.media_url ? [igMedia.media_url] : []),
-                        link: igMedia.permalink,
+                        media: media.length > 0 ? media : undefined,
+                        mediaType: determineMediaType(media, { isReel: isVideo }),
+                        permaLink: igMedia.permalink,
                         status: 'PUBLISHED',
                         platform: 'instagram',
                         socialAccountIds: [account.id],
@@ -429,10 +503,34 @@ export class PostsHandler {
                             totalComments: igMedia.comments_count || 0,
                             totalShares: 0
                         },
-                        isReel: igMedia.media_type === 'VIDEO' || igMedia.media_product_type === 'REELS',
-                        thumbnailUrl: igMedia.thumbnail_url,
-                        mediaType: (igMedia.media_type === 'VIDEO' || igMedia.media_product_type === 'REELS') ? 'video' : 'image'
+                        isReel: isVideo,
+                        insights: null as any  // Sẽ được populate từ API call bên dưới
                     };
+
+                    // Fetch thêm IG insights (optional)
+                    try {
+                        const insights = await metaService.instagram.getMediaInsights(
+                            mediaId,
+                            account.accessToken,
+                            igMedia.media_product_type === 'REELS' ? 'REELS' : (igMedia.media_product_type === 'STORY' ? 'STORY' : igMedia.media_type)
+                        );
+                        if (insights) {
+                            postData.insights = {
+                                reach: insights.reach || 0,
+                                impressions: insights.impressions || 0,
+                                engagement: insights.engagement || 0,
+                                saves: insights.saved || 0,
+                                plays: insights.plays || 0,  // Cho video/reels
+                                shares: insights.shares || 0,
+                                totalInteractions: insights.total_interactions || 0
+                            };
+                        }
+                    } catch (insightError: any) {
+                        console.log(`[PostsHandler] IG Insights not available for media ${mediaId}:`, insightError.message);
+                        if (insightError.response) {
+                            console.log('[PostsHandler] IG Insight Error Details:', JSON.stringify(insightError.response.data, null, 2));
+                        }
+                    }
 
                     return { postData, found: true };
                 }
@@ -455,13 +553,25 @@ export class PostsHandler {
             const googlePost = await googleService.getPost(name, account.accessToken);
             if (!googlePost) return { postData: null, found: false };
 
+            // Build media array từ Google post
+            const media: { type: 'image' | 'video'; url: string; thumbnailUrl?: string }[] = [];
+            if (googlePost.media) {
+                googlePost.media.forEach((m: any) => {
+                    media.push({
+                        type: m.mediaFormat === 'VIDEO' ? 'video' : 'image',
+                        url: m.sourceUrl,
+                        thumbnailUrl: m.sourceUrl
+                    });
+                });
+            }
+
             const postData = {
                 id: `google_${googlePost.name}`,
                 userId,
                 content: googlePost.summary || '',
-                mediaUrl: googlePost.media?.[0]?.sourceUrl,
-                mediaUrls: googlePost.media?.map((m: any) => m.sourceUrl) || [],
-                link: googlePost.callToAction?.url,
+                media: media.length > 0 ? media : undefined,
+                mediaType: determineMediaType(media),
+                permaLink: googlePost.callToAction?.url,
                 status: 'PUBLISHED',
                 platform: 'google',
                 socialAccountIds: [account.id],
@@ -477,6 +587,168 @@ export class PostsHandler {
         } catch (error: any) {
             console.error(`[PostsHandler] fetchGooglePostDetails error:`, error.message);
             return { postData: null, found: false };
+        }
+    }
+
+    /**
+     * Fetch Story details from Facebook or Instagram
+     */
+    private async fetchStoryDetails(
+        postId: string,
+        platform: string,
+        realId: string,
+        accounts: SocialAccount[],
+        userId: string
+    ): Promise<{ postData: any; found: boolean }> {
+        try {
+            if (platform === 'facebook') {
+                const fbAccounts = accounts.filter(acc => acc.provider === 'facebook_page');
+                for (const account of fbAccounts) {
+                    try {
+                        const stories = await metaService.facebook.getPageStories(account.providerId, account.accessToken);
+                        // realId có thể là post_id hoặc media_id
+                        const story = stories.find((s: any) =>
+                            s.post_id === realId ||
+                            s.media_id === realId ||
+                            String(s.post_id) === realId ||
+                            String(s.media_id) === realId
+                        );
+
+                        if (story) {
+                            // Lấy thêm media details nếu có media_id
+                            let mediaDetails: any = null;
+                            if (story.media_id && story.media_type) {
+                                try {
+                                    mediaDetails = await metaService.facebook.getMediaByMediaId(
+                                        story.media_type.toLowerCase() as 'video' | 'photo',
+                                        story.media_id,
+                                        account.accessToken
+                                    );
+                                } catch (e) {
+                                    // Ignore error, use available data
+                                }
+                            }
+
+                            const createdAt = story.creation_time
+                                ? new Date(story.creation_time)
+                                : (mediaDetails?.created_time ? new Date(mediaDetails.created_time) : new Date());
+
+                            const isVideo = story.media_type?.toLowerCase() === 'video';
+                            const mediaUrl = story.source || mediaDetails?.source || (isVideo ? undefined : story.url);
+                            const thumbnailUrl = mediaDetails?.picture || story.url;
+
+                            // Map Insights
+                            let insights = undefined;
+                            if (story.story_insights?.data) {
+                                const metrics = story.story_insights.data.reduce((acc: any, curr: any) => {
+                                    acc[curr.name] = curr.values?.[0]?.value || 0;
+                                    return acc;
+                                }, {});
+
+                                insights = {
+                                    views: metrics.impressions || 0,
+                                    reach: metrics.reach || 0,
+                                    interactions: (metrics.replies || 0) + (metrics.taps_forward || 0) + (metrics.taps_back || 0),
+                                    clicks: metrics.taps_forward || 0,
+                                    generated_time: new Date()
+                                };
+                            }
+
+                            return {
+                                postData: {
+                                    id: postId,
+                                    platform: 'facebook',
+                                    type: 'story',
+                                    status: 'PUBLISHED',
+                                    content: 'Facebook Story',
+                                    isStory: true,
+                                    createdAt,
+                                    media: mediaUrl ? [{ type: isVideo ? 'video' as const : 'image' as const, url: mediaUrl, thumbnailUrl }] : undefined,
+                                    mediaType: isVideo ? 'video' as const : 'image' as const,
+                                    permaLink: story.url,
+                                    account: {
+                                        id: account.id,
+                                        name: account.name,
+                                        avatar: account.avatar
+                                    },
+                                    insights
+                                },
+                                found: true
+                            };
+                        }
+                    } catch (e) {
+                        continue;
+                    }
+                }
+            }
+
+            if (platform === 'instagram') {
+                const igAccounts = accounts.filter(acc => acc.provider === 'instagram_business');
+                for (const account of igAccounts) {
+                    try {
+                        const stories = await metaService.instagram.getInstagramStories(account.providerId, account.accessToken);
+                        const story = stories.find((s: any) => s.id === realId || String(s.id) === realId);
+
+                        if (story) {
+                            const isVideo = story.media_type === 'VIDEO';
+                            const mediaUrl = story.media_url;
+                            const thumbnailUrl = story.thumbnail_url || story.media_url;
+
+                            return {
+                                postData: {
+                                    id: postId,
+                                    platform: 'instagram',
+                                    type: 'story',
+                                    status: 'PUBLISHED',
+                                    content: 'Instagram Story',
+                                    isStory: true,
+                                    createdAt: story.timestamp ? new Date(story.timestamp) : new Date(),
+                                    media: mediaUrl ? [{ type: isVideo ? 'video' as const : 'image' as const, url: mediaUrl, thumbnailUrl }] : undefined,
+                                    mediaType: isVideo ? 'video' as const : 'image' as const,
+                                    permaLink: story.permalink,
+                                    account: {
+                                        id: account.id,
+                                        name: account.name,
+                                        avatar: account.avatar
+                                    }
+                                },
+                                found: true
+                            };
+                        }
+                    } catch (e) {
+                        continue;
+                    }
+                }
+            }
+
+            // Fallback nếu không tìm thấy story
+            return {
+                postData: {
+                    id: postId,
+                    platform,
+                    type: 'story',
+                    status: 'PUBLISHED',
+                    content: 'Story',
+                    isStory: true,
+                    createdAt: new Date(),
+                    message: 'Story details not available or story has expired'
+                },
+                found: true
+            };
+        } catch (error: any) {
+            console.error(`[PostsHandler] fetchStoryDetails error:`, error.message);
+            return {
+                postData: {
+                    id: postId,
+                    platform,
+                    type: 'story',
+                    status: 'PUBLISHED',
+                    content: 'Story',
+                    isStory: true,
+                    createdAt: new Date()
+                },
+                found: true
+            };
         }
     }
 }

@@ -29,6 +29,13 @@ export interface PostAccountDTO {
     username?: string;
 }
 
+// Cấu trúc chi tiết cho mỗi media item
+export interface MediaItemDTO {
+    type: 'image' | 'video';
+    url: string;
+    thumbnailUrl?: string;
+}
+
 export interface PostDTO {
     id: string;
     userId: string;
@@ -39,11 +46,10 @@ export interface PostDTO {
     account?: PostAccountDTO;
     status: 'published' | 'scheduled' | 'draft' | 'failed';
     visibility?: string;
-    mediaType: 'video' | 'image' | 'carousel' | 'text';
-    mediaUrls?: string[];
-    mediaUrl?: string;
-    thumbnailUrl?: string;
-    link?: string;
+    mediaType: 'video' | 'image' | 'carousel' | 'text' | 'link';
+    media?: MediaItemDTO[];
+    permalink?: string; // Link đến bài viết trên platform
+    sharedLink?: string; // Link mà user share trong post (nếu có)
     isReel?: boolean;
     reelTitle?: string;
     scheduledTime?: Date;
@@ -64,6 +70,5 @@ export interface PostDTO {
 
 export interface PostDetailDTO extends PostDTO {
     insights?: any;
-    permalinkUrl?: string;
     isExpired?: boolean;
 }

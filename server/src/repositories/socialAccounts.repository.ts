@@ -135,4 +135,29 @@ export class SocialAccountsRepository {
       throw new Error(`Failed to get social account by provider: ${error}`);
     }
   }
+
+  /**
+   * Find account by ID and verify ownership
+   */
+  async findByIdAndUser(accountId: string, userId: string): Promise<SocialAccount | null> {
+    try {
+      const doc = await this.collection.doc(accountId).get();
+      if (!doc.exists) return null;
+
+      const data = doc.data();
+      if (data?.userId !== userId) return null;
+
+      return {
+        ...data,
+        id: doc.id,
+        createdAt: data?.createdAt?.toDate(),
+        updatedAt: data?.updatedAt?.toDate(),
+        expiresAt: data?.expiresAt?.toDate()
+      } as SocialAccount;
+    } catch (error) {
+      throw new Error(`Failed to find account: ${error}`);
+    }
+  }
 }
+
+export const socialAccountsRepository = new SocialAccountsRepository();

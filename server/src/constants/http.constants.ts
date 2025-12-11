@@ -32,6 +32,7 @@ export const ERROR_MESSAGES = {
     NO_INSTAGRAM_ACCOUNT: 'No Instagram Business Account linked',
 
     // Validation errors
+    VALIDATION_ERROR: 'Validation error',
     AT_LEAST_ONE_TARGET_REQUIRED: 'At least one target account is required',
     MESSAGE_REQUIRED: 'Message is required',
     ACCESS_TOKEN_REQUIRED: 'Access Token is required',

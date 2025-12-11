@@ -1,29 +1,19 @@
 /**
  * Controllers Index
- * Re-export all controller modules
- * 
- * TODO: Migrate to features/ structure:
- * - controllers/features/posts/
- * - controllers/features/stories/
- * - controllers/features/accounts/
- * - controllers/features/ai/
- * - controllers/features/calendar/
- * - controllers/features/user/
+ * Re-export all controller modules from features/
  */
 
-// Posts controllers
-export { postsController } from './posts/posts.controller';
-export { draftsController } from './posts/drafts.controller';
-export { scheduledPostsController } from './posts/scheduledPosts.controller';
-export { facebookPostsController } from './posts/facebook.posts.controller';
-export { bulkReelsController } from './posts/bulkReels.controller';
+// Re-export all features
+export * from './features';
 
-// Main controllers
-export { storiesController } from './stories.controller';
-export { calendarController } from './calendar.controller';
-export { socialAccountsController } from './socialAccounts.controller';
-export { userController } from './user.controller';
-export { aiController } from './ai.controller';
-export { verifyAuth } from './auth.controller';
-export { facebookController } from './facebook.controller';
-export { soundsController } from './sounds.controller';
+// Legacy exports at root level (for backward compat with existing routes)
+// Legacy exports at root level (for backward compat with existing routes)
+export { verifyAuth } from './features/auth/auth.controller';
+export { soundsController } from './features/music/sounds.controller';
+
+// Export features individually if needed, or rely on features index
+export * from './features/media/media.controller';
+export * from './features/posts/facebook.posts.controller';
+export * from './features/posts/instagram.posts.controller';
+export * from './features/insights/insights.controller';
+export * from './features/accounts/accounts.controller';
