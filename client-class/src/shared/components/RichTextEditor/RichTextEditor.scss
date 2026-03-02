@@ -1,0 +1,206 @@
+// RichTextEditor Styles using SCSS
+
+// Color variables
+$slate-50: #f8fafc;
+$slate-200: #e2e8f0;
+$slate-300: #cbd5e1;
+$slate-400: #94a3b8;
+$slate-500: #64748b;
+$slate-700: #334155;
+$slate-800: #1e293b;
+
+$purple-200: #e9d5ff;
+$purple-600: #9333ea;
+$purple-700: #7e22ce;
+
+$blue-600: #2563eb;
+
+// Container
+.rich-editor-container {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid $slate-200;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background: white;
+    transition: all 0.2s;
+    flex: 1;
+    flex: 1;
+    // height: 100%; // Removed to prevent layout lock
+
+    &:focus-within {
+        border-color: $purple-600;
+        box-shadow: 0 0 0 2px rgba($purple-600, 0.1);
+    }
+}
+
+// Toolbar
+.rich-editor-toolbar {
+    display: flex;
+    gap: 4px;
+    padding: 8px;
+    background: $slate-50;
+    border-bottom: 1px solid $slate-200;
+    flex-shrink: 0;
+}
+
+.toolbar-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    color: $slate-500;
+    transition: all 0.2s;
+
+    &:hover {
+        background: $slate-200;
+        color: $slate-800;
+    }
+
+    &.active {
+        background: $purple-200;
+        color: $purple-700;
+    }
+}
+
+.toolbar-separator {
+    width: 1px;
+    background: $slate-300;
+    margin: 0 4px;
+}
+
+// Editor Content
+.editor-content {
+    flex: 1;
+    padding: 16px;
+    padding-bottom: 48px; // Để chừa chỗ cho button hashtag/emoji
+    overflow-y: auto;
+    outline: none;
+    font-size: 15px;
+    line-height: 1.6;
+    color: $slate-700;
+    min-height: 200px;
+    max-height: 400px; // Giới hạn chiều cao để có scroll
+
+    // Placeholder
+    &[placeholder]:empty:before {
+        content: attr(placeholder);
+        color: $slate-400;
+        cursor: text;
+    }
+
+    // Text formatting
+    strong {
+        font-weight: 700;
+    }
+
+    em {
+        font-style: italic;
+    }
+
+    u {
+        text-decoration: underline;
+    }
+
+    s {
+        text-decoration: line-through;
+    }
+
+    // Lists
+    ul,
+    ol {
+        padding-left: 24px;
+        margin: 8px 0;
+    }
+
+    ul {
+        list-style-type: disc;
+    }
+
+    ol {
+        list-style-type: decimal;
+    }
+
+    li {
+        margin: 4px 0;
+    }
+
+    // Links
+    a {
+        color: $blue-600;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    // Placeholder tokens - highlighted inline
+    .placeholder-token {
+        display: inline;
+        background: linear-gradient(135deg, #ede9fe, #e0e7ff);
+        color: #6d28d9;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-family: 'SF Mono', 'Fira Code', monospace;
+        font-size: 0.85em;
+        font-weight: 600;
+        border: 1px solid #c4b5fd;
+        cursor: default;
+        white-space: nowrap;
+        user-select: all;
+        letter-spacing: -0.02em;
+        line-height: 1.4;
+        vertical-align: baseline;
+    }
+}
+
+// Placeholder autocomplete dropdown
+.placeholder-autocomplete {
+    position: absolute;
+    z-index: 100;
+    background: white;
+    border: 1px solid $slate-200;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    max-height: 200px;
+    overflow-y: auto;
+    min-width: 220px;
+
+    &-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: all 0.15s;
+
+        &:hover, &.active {
+            background: #f1f5f9;
+        }
+
+        &.active {
+            background: #ede9fe;
+        }
+
+        .key {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            color: #6d28d9;
+            background: #f5f3ff;
+            padding: 1px 6px;
+            border-radius: 4px;
+            border: 1px solid #e9d5ff;
+        }
+
+        .label {
+            color: $slate-500;
+            font-size: 12px;
+        }
+    }
+}
