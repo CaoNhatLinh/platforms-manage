@@ -58,6 +58,15 @@ yarn-error.log*
 /GEMINI.md
 /ERRORS.md
 
+# ignore internal audit/analysis docs
+server/docs/SOCIALPILOT_FEATURE_ANALYSIS.md
+server/docs/test-scenarios.md
+client-class/docs/PERFORMANCE_AUDIT_CLIENT.md
+client-class/docs/PERFORMANCE_OPTIMIZATION_SUMMARY.md
+client-class/docs/PERFORMANCE_REFACTOR_CHECKLIST.md
+client-class/docs/PLACEHOLDER_INTEGRATION_STATUS.md
+client-class/docs/PLACEHOLDER_MIGRATION_CHECKLIST.md
+
 # ignore node_modules inside any client/server subfolder
 **/node_modules/
 
