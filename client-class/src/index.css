@@ -1,69 +1,125 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
-.glass,
-.glass-dark,
-.glass-strong {
-    background: white;
-    border: 1px solid #e5e7eb;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+@theme {
+    /* Brand Colors - Industrial Minimalist (Zinc) */
+    --color-primary: #18181b;
+    /* Zinc 900 */
+    --color-primary-hover: #27272a;
+    /* Zinc 800 */
+    --color-primary-foreground: #ffffff;
+
+    --color-secondary: #f4f4f5;
+    /* Zinc 100 */
+    --color-secondary-hover: #e4e4e7;
+    /* Zinc 200 */
+    --color-secondary-foreground: #18181b;
+
+    --color-accent: #52525b;
+    /* Zinc 600 - Understated Accent */
+    --color-accent-hover: #3f3f46;
+    /* Zinc 700 */
+    --color-accent-foreground: #ffffff;
+
+    --color-danger: #ef4444;
+    --color-success: #10b981;
+    --color-warning: #f59e0b;
+    --color-info: #3b82f6;
+
+    /* Semantic Surfaces - crisp & technical */
+    --color-surface: #ffffff;
+    --color-background: #fafafa;
+    /* Zinc 50 - Brighter, cleaner */
+
+    /* Borders - Sharper contrast */
+    --color-border: #e4e4e7;
+    /* Zinc 200 */
+    --color-border-main: #d4d4d8;
+    /* Zinc 300 */
+    --color-border-subtle: #f4f4f5;
+    /* Zinc 100 */
+
+    /* Text Hierarchy - High Contrast */
+    --color-text-main: #09090b;
+    /* Zinc 950 */
+    --color-text-secondary: #52525b;
+    /* Zinc 600 */
+    --color-text-muted: #a1a1aa;
+    /* Zinc 400 */
+    --color-text-light: #d4d4d8;
+    /* Zinc 300 */
+
+    /* Standard Shadows - Flat or Hard */
+    --shadow-sm: 0 1px 0 0 rgba(0, 0, 0, 0.05);
+    /* Hard line shadow */
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+
+    /* Radius - Sharp & Technical */
+    --radius-sm: 0.125rem;
+    /* 2px */
+    --radius-md: 0.25rem;
+    /* 4px */
+    --radius-lg: 0.375rem;
+    /* 6px */
+    --radius-xl: 0.5rem;
+    /* 8px */
+    --radius-2xl: 0.75rem;
+    /* 12px */
 }
 
-.animated-bg {
-    background: #f3f4f6;
-}
-
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-::-webkit-scrollbar-track {
-    background: #f1f1f1;
-}
-
-::-webkit-scrollbar-thumb {
-    background: #888;
-    border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: #555;
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 2px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
-}
-
-::selection {
-    background: #3b82f6;
-    color: white;
+/* Base Styles */
+html {
+    font-size: 14px;
+    -webkit-tap-highlight-color: transparent;
 }
 
 body {
     margin: 0;
     padding: 0;
     min-height: 100vh;
-    overflow-x: hidden;
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: #f9fafb;
+    background-color: var(--color-background);
+    color: var(--color-text-main);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
 * {
     box-sizing: border-box;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Utility Classes */
+.glass {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.text-balance {
+    text-wrap: balance;
+}
+
+::selection {
+    background: #e2e8f0;
+    color: #0f172a;
 }
