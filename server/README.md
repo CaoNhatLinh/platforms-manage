@@ -41,20 +41,25 @@ npm run dev            # http://localhost:5000
 
 ## API Routes
 
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/health` | Health check |
-| `GET` | `/api/accounts` | List connected accounts |
-| `GET/DELETE` | `/api/accounts/:id` | Get or disconnect an account |
-| `GET` | `/api/accounts/auth/:platform` | Initiate OAuth |
-| `GET` | `/api/accounts/auth/:platform/callback` | OAuth callback |
-| `GET/POST` | `/api/posts` | List or create a post |
-| `PUT/DELETE` | `/api/posts/:id` | Update or delete a post |
-| `POST` | `/api/posts/bulk` | Bulk create posts |
-| `GET` | `/api/posts/bulk/:bulkId/status` | Bulk job progress |
-| `GET/POST/DELETE` | `/api/library` | Media library CRUD |
-| `GET` | `/api/insights/:accountId` | Platform analytics |
-| `GET/PUT` | `/api/approval/:id` | Approval workflow actions |
+| Route Prefix | Purpose |
+|---|---|
+| `GET /health` | Health check |
+| `/api/auth` | OAuth flows (login, callbacks) |
+| `/api/social-accounts` | Connect, list, disconnect platform accounts |
+| `/api/posts` | Create, update, delete, list posts |
+| `/api/bulk` | Bulk create and job status |
+| `/api/calendar` | Calendar scheduling view |
+| `/api/insights` | Platform analytics by account |
+| `/api/approval` | Post approval workflow |
+| `/api/media` | Media upload and processing |
+| `/api/media-library` | Library asset management |
+| `/api/hashtags` | Hashtag management |
+| `/api/ai` | AI caption generation |
+| `/api/caption-templates` | Caption template CRUD |
+| `/api/account-groups` | Account group management |
+| `/api/schedule-groups` | Schedule group management |
+| `/api/notifications` | Notifications |
+| `/api/user` | User profile |
 
 Full reference: [docs/API_DOCUMENTATION.md](./docs/API_DOCUMENTATION.md)
 
@@ -62,22 +67,16 @@ Full reference: [docs/API_DOCUMENTATION.md](./docs/API_DOCUMENTATION.md)
 
 ## Project Structure
 
-```
-src/
-├── config/               # Firebase init, app config
-├── controllers/          # Express route handlers
-├── services/             # Business logic per platform
-│   ├── facebook/         # Posts, reels, stories, insights
-│   ├── instagram/        # Media, stories, insights
-│   ├── tiktok/           # Video publishing
-│   └── google/           # Google Business posts
-├── handlers/             # Orchestration (bulk pipeline, SAGA)
-├── middlewares/          # Auth guard, rate limiter, error handler
-├── models/               # Firestore data models
-├── routes/               # Express router definitions
-├── mappers/              # DTO / response transformers
-└── utils/                # Media helpers, distributed lock, socket
-```
+| Path | Responsibility |
+|---|---|
+| `src/config/` | Firebase Admin SDK init, app-level settings |
+| `src/domain/` | Entities, ports, value-objects, domain services |
+| `src/application/` | Use-cases and application services |
+| `src/infrastructure/` | Platform adapters (FB/IG/TikTok/Google), repositories, DI, queue, cache |
+| `src/controllers/` | Express route handlers |
+| `src/middlewares/` | Auth guard, rate limiter, error handler |
+| `src/routes/` | Express router declarations |
+| `src/utils/` | Media helpers, socket emitter, distributed lock |
 
 ---
 

@@ -8,86 +8,44 @@ The client is a **React + Vite** app organised by **feature modules**. Each feat
 
 ## Directory Structure
 
-```
-src/
-├── core/
-│   ├── App.jsx              # Root component, route layout
-│   ├── firebase.js          # Firebase SDK init (auth + analytics)
-│   └── main.jsx             # Vite entry point
-│
-├── modules/social/
-│   ├── api/                 # All HTTP calls, separated by domain
-│   │   ├── apiConfig.js     # Axios instance with interceptors
-│   │   ├── apiPath.js       # Centralised URL constants
-│   │   ├── accountsApi.js
-│   │   ├── postsApi.js
-│   │   ├── bulkApi.js
-│   │   ├── insightsApi.js
-│   │   ├── approvalApi.js
-│   │   ├── contentApi.js    # Caption templates, hashtags
-│   │   ├── calendarApi.js
-│   │   └── aiApi.js
-│   │
-│   ├── features/
-│   │   ├── accounts/        # Connect, list, manage social accounts
-│   │   ├── posts/           # Composer, scheduler, bulk upload
-│   │   ├── planner/         # Calendar / content planner view
-│   │   ├── library/         # Media library (Cloudinary assets)
-│   │   ├── insights/        # Analytics & engagement metrics
-│   │   ├── approval/        # Review, comment, approve/reject posts
-│   │   └── auth/            # OAuth callback pages (FB, Google, TikTok)
-│   │
-│   └── pages/               # Top-level route pages (one file per route)
-│       ├── Login.jsx
-│       ├── Accounts.jsx
-│       ├── PostManagement.jsx
-│       ├── Library.jsx
-│       ├── Insights.jsx
-│       ├── Approval.jsx
-│       └── Settings.jsx
-│
-└── shared/
-    └── components/
-        ├── badges/          # AccountHealthBadge, PlatformBadge, etc.
-        ├── feedback/        # ErrorBoundary, PostsQueueNotification
-        ├── layout/          # MainLayout, sidebar
-        ├── modals/          # Confirm, discard, lightbox
-        ├── post/            # BasePreview, PostHeader, PostStatusBadge
-        └── ui/              # Generic: Button, Card, Badge, Table, ...
-```
+| Path | Responsibility |
+|---|---|
+| `src/core/` | App entry, routing, Firebase SDK init |
+| `src/modules/social/api/` | HTTP client, Axios interceptors, API functions per domain |
+| `src/modules/social/features/accounts/` | Connect and manage social accounts |
+| `src/modules/social/features/posts/` | Post composer, scheduler, bulk upload |
+| `src/modules/social/features/content/` | Caption templates and hashtags |
+| `src/modules/social/features/library/` | Media library |
+| `src/modules/social/features/insights/` | Analytics and engagement |
+| `src/modules/social/features/settings/` | App settings |
+| `src/modules/social/features/shared/` | Shared feature components |
+| `src/modules/social/pages/` | Top-level route pages (Accounts, PostManagement, Library, Insights, Approval, SocialCalendar, Settings) |
 
 ---
 
 ## Feature Module Pattern
 
-Each feature folder follows the same structure:
-
-```
-features/<name>/
-├── components/      # UI components scoped to this feature
-│   ├── <Feature>Root.jsx   # Main panel / container
-│   ├── toolbar/
-│   ├── modals/
-│   ├── items/
-│   └── utils/
-├── handlers/        # Business-logic handlers
-├── services/        # Feature-specific API wrappers (if needed)
-├── utils/           # Pure helpers
-└── context/         # React context / reducer (if needed)
-```
+Each feature folder contains:
+- `components/` — UI components scoped to this feature
+- `handlers/` — business-logic handlers
+- `utils/` — pure helper functions
+- `context/` — React context / reducer (if the feature has shared state)
+- `services/` — feature-specific API wrappers (when needed beyond the shared API layer)
 
 ---
 
 ## Page → Feature Map
 
-| Page | Main Features Used |
+| Page | Primary Features |
 |---|---|
-| `PostManagement` | `posts`, `planner`, `feedback` |
+| `PostManagement` | `posts`, `shared` |
+| `SocialCalendar` | `posts` (calendar view) |
 | `Library` | `library` |
 | `Accounts` | `accounts` |
-| `Insights` | `insights`, `planner` (PostDetailModal) |
-| `Approval` | `approval`, `posts` |
-| `Settings` | AI settings component |
+| `Insights` | `insights` |
+| `Approval` | `posts`, `shared` |
+| `Settings` | `settings` |
+| `FacebookCallback`, `GoogleCallback`, `TikTokCallback` | OAuth callbacks |
 
 ---
 

@@ -8,7 +8,7 @@ React + Vite client for managing multi-platform social media publishing. Connect
 
 ```bash
 npm install
-cp .env.example .env   # fill in your credentials
+cp .env.example .env   # add your credentials
 npm run dev            # http://localhost:5173
 ```
 
@@ -33,24 +33,18 @@ npm run dev            # http://localhost:5173
 
 ## Project Structure
 
-```
-src/
-├── core/                     # App entry, routing, Firebase config
-├── modules/
-│   └── social/
-│       ├── api/              # Centralised API call functions per domain
-│       ├── features/
-│       │   ├── accounts/     # Connect & manage social accounts
-│       │   ├── posts/        # Post composer, scheduler, bulk
-│       │   ├── planner/      # Calendar / content planner
-│       │   ├── library/      # Media library
-│       │   ├── insights/     # Analytics dashboard
-│       │   ├── approval/     # Post approval workflow
-│       │   └── auth/         # OAuth callbacks (FB, Google, TikTok)
-│       └── pages/            # Top-level route pages
-└── shared/
-    └── components/           # Reusable UI: badges, modals, feedback, layout
-```
+| Path | Responsibility |
+|---|---|
+| `src/core/` | App entry, routing, Firebase SDK init |
+| `src/modules/social/api/` | HTTP client and domain-scoped API functions |
+| `src/modules/social/features/accounts/` | Connect and manage social accounts |
+| `src/modules/social/features/posts/` | Post composer, scheduler, bulk upload |
+| `src/modules/social/features/content/` | Caption templates and hashtags |
+| `src/modules/social/features/library/` | Media library |
+| `src/modules/social/features/insights/` | Analytics and engagement |
+| `src/modules/social/features/settings/` | App settings |
+| `src/modules/social/features/shared/` | Shared feature components |
+| `src/modules/social/pages/` | Top-level route pages |
 
 ---
 
