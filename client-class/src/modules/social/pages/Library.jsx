@@ -1,108 +1,71 @@
 import React, { Component } from "react";
-import { withRouter, withUser } from "@/shared/hoc";
+
 import { toast } from "react-hot-toast";
+
+import { Button, ConfirmationModal } from "../features/shared/ui";
+import { withRouter, withUser } from "../hoc";
+import captionTemplateService from "../services/captionTemplateService";
+import { mediaLibraryService } from "../services/mediaLibraryService";
+import { logError } from "../utils/logger";
 import {
-  Button,
-  SearchInput,
-  EmptyState,
-  Dropdown,
-  ConfirmationModal,
-} from "@/shared/components/ui";
-import {
-  HiOutlineCloudArrowUp,
-  HiOutlinePhoto,
-  HiOutlineVideoCamera,
-  HiOutlineViewColumns,
-  HiOutlineSquares2X2,
-  HiOutlineArrowsUpDown,
-  HiOutlineXMark,
-  HiOutlineFolder,
-  HiOutlineFunnel,
-  HiOutlinePlus,
-} from "react-icons/hi2";
-import { MdTextSnippet } from "react-icons/md";
-import { mediaLibraryService } from "@/shared/services/mediaLibraryService";
-import { captionTemplateService } from "@/shared/services";
-import { accountGroupsService } from "@/shared/services/accountGroupsService";
+  AssetDetailPanel,
+  CaptionTemplatesTab,
+  CategoryManagementModal,
+  CustomDragLayer,
+  LibraryContent,
+  LibraryHeader,
+  LibraryModals,
+  LibrarySidebar,
+  LibraryToolbar,
+  RenameCategoryModal,
+  TagManagementModal,
+} from "../features/library";
 
-import CustomDragLayer from "../features/library/components/shared/CustomDragLayer";
-
-// Sub-components
-import LibraryHeader from "../features/library/components/ui/LibraryHeader";
-import LibrarySidebar from "../features/library/components/ui/LibrarySidebar";
-import LibraryToolbar from "../features/library/components/ui/LibraryToolbar";
-import LibraryContent from "../features/library/components/ui/LibraryContent";
-import LibraryModals from "../features/library/components/modals/LibraryModals";
-import TagManagementModal from "../features/library/components/modals/TagManagementModal";
-import AssetDetailPanel from "../features/library/components/features/AssetDetailPanel";
-import CaptionTemplatesTab from "../features/library/components/features/CaptionTemplatesTab";
-import CategoryManagementModal from "../features/library/components/modals/CategoryManagementModal";
-import { logError } from "@/shared/utils/logger";
-
-// ═══════════════════════════════════════════════════════════════════
-// MAIN COMPONENT
-// ═══════════════════════════════════════════════════════════════════
+const DEFAULT_PAGE_SIZE = 24;
 
 class Library extends Component {
   constructor(props) {
     super(props);
     this._isMounted = false;
-    this._loadId = 0; // Race condition guard for stale loadAssets responses
+    this._loadId = 0;
     this.state = {
-      // Tab state
-      activeTab: "media", // 'media' | 'captions'
-
-      // Media state
+      activeTab: "media",
       assets: [],
       folders: [],
       availableTags: [],
-      selectedFolder: null, // null = root
+      selectedFolder: null,
       selectedAsset: null,
-      selectedAssets: [], // Multi-select IDs
-      isSelectionMode: false, // For "+ Select" toggle
-
-      // Caption state
+      selectedAssets: [],
+      isSelectionMode: false,
       captionCategories: [],
       selectedCaptionCategory: null,
-
-      // Filters
       searchQuery: "",
-      typeFilter: null, // 'image' | 'video' | 'gif' | null
-      tagFilter: [], // Array of tag IDs for filtering
-      groupFilter: null, // Account group filter
-      accountGroups: [], // Account groups for filtering
+      typeFilter: null,
+      tagFilter: [],
+      groupFilter: null,
       sortBy: "createdAt",
       sortDir: "desc",
-
-      // Pagination
       page: 1,
-      pageSize: 24,
+      pageSize: DEFAULT_PAGE_SIZE,
       total: 0,
       totalPages: 1,
-
-      // UI state
       isLoading: true,
-      viewMode: "grid", // 'grid' | 'list'
-      showArchived: false, // Show archived assets
-
-      // Modals
+      viewMode: "grid",
+      showArchived: false,
       isUploadModalOpen: false,
       isCreateFolderModalOpen: false,
       isMoveModalOpen: false,
       isDeleteConfirmationOpen: false,
-      deleteConfirmationData: null, // { type: 'asset' | 'batch', id?: string }
+      deleteConfirmationData: null,
       isMoveConfirmationOpen: false,
-      moveConfirmationData: null, // { targetFolderId, assetCount }
+      moveConfirmationData: null,
       isTagManagementModalOpen: false,
       isCaptionCategoryManagementOpen: false,
-      // New Category Actions State
       isDeleteCategoryConfirmationOpen: false,
       deleteCategoryData: null,
       isRenameCategoryModalOpen: false,
       renamingCategoryData: { id: null, name: "" },
       isSavingCategory: false,
-
-      // Error state
       error: null,
       hasError: false,
     };
@@ -120,6 +83,61 @@ class Library extends Component {
     this._isMounted = false;
   }
 
+  handleReloadPage = () => {
+    window.location.reload();
+  };
+
+  handleOpenCreateFolderModal = () => {
+    this.setState({ isCreateFolderModalOpen: true });
+  };
+
+  handleOpenCategoryManagement = () => {
+    this.setState({ isCaptionCategoryManagementOpen: true });
+  };
+
+  handleOpenUploadModal = () => {
+    this.setState({ isUploadModalOpen: true });
+  };
+
+  handleViewModeChange = (mode) => {
+    this.setState({ viewMode: mode });
+  };
+
+  handleOpenMoveModal = () => {
+    this.setState({ isMoveModalOpen: true });
+  };
+
+  handleCloseAssetDetail = () => {
+    this.setState({ selectedAsset: null });
+  };
+
+  handleCloseTagManagement = () => {
+    this.setState({ isTagManagementModalOpen: false });
+  };
+
+  handleCloseCategoryManagement = () => {
+    this.setState({ isCaptionCategoryManagementOpen: false });
+  };
+
+  handleCloseDeleteCategoryConfirmation = () => {
+    this.setState({ isDeleteCategoryConfirmationOpen: false, deleteCategoryData: null });
+  };
+
+  handleConfirmDeleteCategory = async () => {
+    await this.performDeleteCategory();
+    this.setState({ isDeleteCategoryConfirmationOpen: false, deleteCategoryData: null });
+  };
+
+  handleCloseRenameCategoryModal = () => {
+    this.setState({ isRenameCategoryModalOpen: false });
+  };
+
+  handleRenameCategoryNameChange = (e) => {
+    this.setState((prev) => ({
+      renamingCategoryData: { ...prev.renamingCategoryData, name: e.target.value },
+    }));
+  };
+
   componentDidCatch(error, errorInfo) {
     logError("[Library] Component error", error);
     this.setState({
@@ -127,10 +145,6 @@ class Library extends Component {
       hasError: true,
     });
   }
-
-  // ═══════════════════════════════════════════════════════════════════
-  // DATA LOADING
-  // ═══════════════════════════════════════════════════════════════════
 
   loadFolders = async () => {
     try {
@@ -156,7 +170,7 @@ class Library extends Component {
       showArchived,
     } = this.state;
 
-    const loadId = ++this._loadId; // Capture current load ID for stale check
+    const loadId = ++this._loadId;
     this.setState({ isLoading: true });
 
     try {
@@ -173,13 +187,12 @@ class Library extends Component {
         groupId: this.state.groupFilter,
       });
 
-      // Discard stale response if a newer loadAssets was triggered
       if (loadId !== this._loadId) return;
 
       if (result.success) {
         if (this._isMounted) {
           this.setState({
-            assets: result.data, // now data is the items array directly
+            assets: result.data,
             total: result.meta.total,
             totalPages: result.meta.totalPages,
             isLoading: false,
@@ -199,7 +212,6 @@ class Library extends Component {
     try {
       const result = await mediaLibraryService.getTags();
       if (result.success && this._isMounted) {
-        // Ensure to save the entire tag object to have ID and color
         const tags = Array.isArray(result.data) ? result.data : [];
         this.setState({ availableTags: tags });
       }
@@ -219,28 +231,19 @@ class Library extends Component {
     }
   };
 
-  loadAccountGroups = async () => {
-    try {
-      const res = await accountGroupsService.getGroups();
-      if (this._isMounted) {
-        this.setState({ accountGroups: res.data || [] });
-      }
-    } catch (error) {
-      logError("Failed to load account groups", error);
-    }
-  };
-
-  // ═══════════════════════════════════════════════════════════════════
-  // HANDLERS
-  // ═══════════════════════════════════════════════════════════════════
-
   handleTabChange = (tab) => {
-    this.setState({ activeTab: tab }, () => {
-      // Reload data khi chuyển về tab media
-      if (tab === "media") {
-        this.loadAssets();
+    this.setState(
+      (prev) => ({
+        activeTab: tab,
+        // clear archived toggle when not on media tab
+        showArchived: tab === "media" ? prev.showArchived : false,
+      }),
+      () => {
+        if (tab === "media") {
+          this.loadAssets();
+        }
       }
-    });
+    );
   };
 
   handleFolderSelect = (folderId) => {
@@ -285,13 +288,11 @@ class Library extends Component {
 
   handleAssetSelect = (asset) => {
     if (this.state.isSelectionMode) {
-      // If in selection mode, clicking selects/deselects
       this.handleMultiSelect(
         asset.id,
         !this.state.selectedAssets.includes(asset.id),
       );
     } else {
-      // Normal mode - view details
       this.setState({ selectedAsset: asset });
     }
   };
@@ -307,7 +308,7 @@ class Library extends Component {
   toggleSelectionMode = () => {
     this.setState((prev) => ({
       isSelectionMode: !prev.isSelectionMode,
-      selectedAssets: [], // Clear selection when toggling
+      selectedAssets: [],
     }));
   };
 
@@ -342,14 +343,6 @@ class Library extends Component {
       () => this.loadAssets(),
     );
   };
-
-  handleGroupFilter = (groupId) => {
-    this.setState({ groupFilter: groupId, page: 1 }, () => this.loadAssets());
-  };
-
-  // ═══════════════════════════════════════════════════════════════════
-  // ACTIONS
-  // ═══════════════════════════════════════════════════════════════════
 
   handleUploadComplete = (newAssets) => {
     this.setState({ isUploadModalOpen: false });
@@ -387,7 +380,6 @@ class Library extends Component {
   };
 
   handleTagChange = () => {
-    // Reload tags and assets when tags are modified
     this.loadTags();
     this.loadAssets();
   };
@@ -499,7 +491,6 @@ class Library extends Component {
     if (selectedAssets.length === 0) return;
 
     try {
-      // Performance: Combine filter + map into single reduce iteration
       const unarchivedIds = assets.reduce((acc, asset) => {
         if (selectedAssets.includes(asset.id) && !asset.isArchived) {
           acc.push(asset.id);
@@ -512,7 +503,7 @@ class Library extends Component {
       }
       toast.success(`Archived ${unarchivedIds.length} assets`);
       this.setState({ selectedAssets: [], page: 1 }, () => {
-        this.loadAssets(); // Refresh the list
+        this.loadAssets();
       });
     } catch {
       toast.error("Failed to archive assets");
@@ -524,7 +515,6 @@ class Library extends Component {
     if (selectedAssets.length === 0) return;
 
     try {
-      // Performance: Combine filter + map into single reduce iteration
       const archivedIds = assets.reduce((acc, asset) => {
         if (selectedAssets.includes(asset.id) && asset.isArchived) {
           acc.push(asset.id);
@@ -537,7 +527,7 @@ class Library extends Component {
       }
       toast.success(`Restored ${archivedIds.length} assets`);
       this.setState({ selectedAssets: [], page: 1 }, () => {
-        this.loadAssets(); // Refresh the list
+        this.loadAssets();
       });
     } catch {
       toast.error("Failed to restore assets");
@@ -547,9 +537,10 @@ class Library extends Component {
   handleConfirmDelete = async () => {
     const { deleteConfirmationData } = this.state;
 
-    if (deleteConfirmationData.type === "asset") {
-      await this.performDeleteAsset(deleteConfirmationData.id);
-    } else if (deleteConfirmationData.type === "archive") {
+    if (
+      deleteConfirmationData.type === "asset" ||
+      deleteConfirmationData.type === "archive"
+    ) {
       await this.performDeleteAsset(deleteConfirmationData.id);
     } else if (deleteConfirmationData.type === "batch") {
       await this.performBatchDelete();
@@ -589,7 +580,6 @@ class Library extends Component {
   };
 
   handleMoveAssetSingle = (assetId) => {
-    // Ensure the asset is selected so it works with the batch move logic
     this.setState({
       selectedAssets: [assetId],
       isMoveModalOpen: true,
@@ -607,7 +597,6 @@ class Library extends Component {
       );
       toast.success(`Moved ${selectedAssets.length} assets`);
 
-      // Close modal, refresh and clear selection
       this.setState({
         isMoveModalOpen: false,
         isMoveConfirmationOpen: false,
@@ -616,7 +605,6 @@ class Library extends Component {
         selectedAsset: null,
       });
 
-      // Reload assets (they might disappear from current view if folder changed)
       this.loadAssets();
     } catch {
       toast.error("Failed to move assets");
@@ -631,7 +619,7 @@ class Library extends Component {
     this.setState(
       (prev) => ({
         showArchived: !prev.showArchived,
-        page: 1, // Reset to first page
+        page: 1,
       }),
       () => this.loadAssets(),
     );
@@ -717,7 +705,6 @@ class Library extends Component {
       hasError,
     } = this.state;
 
-    // Error boundary fallback
     if (hasError) {
       return (
         <div className="flex items-center justify-center h-full">
@@ -728,7 +715,7 @@ class Library extends Component {
             <p className="text-[var(--color-text-secondary)] mb-4">
               {error?.message || "An unexpected error occurred"}
             </p>
-            <Button onClick={() => window.location.reload()}>
+            <Button onClick={this.handleReloadPage}>
               Reload Page
             </Button>
           </div>
@@ -762,16 +749,12 @@ class Library extends Component {
               onSearch={this.handleSearch}
               onFolderSelect={this.handleFolderSelect}
               onTagFilterClick={this.handleTagFilterClick}
-              onCreateFolder={() =>
-                this.setState({ isCreateFolderModalOpen: true })
-              }
+              onCreateFolder={this.handleOpenCreateFolderModal}
               onCaptionCategorySelect={this.handleCaptionCategorySelect}
-              onManageCategories={() =>
-                this.setState({ isCaptionCategoryManagementOpen: true })
-              }
+              onManageCategories={this.handleOpenCategoryManagement}
               onEditCategory={this.handleEditCaptionCategory}
               onDeleteCategory={this.handleDeleteCaptionCategory}
-              onUploadClick={() => this.setState({ isUploadModalOpen: true })}
+              onUploadClick={this.handleOpenUploadModal}
               onFolderReload={this.loadFolders}
               onCreateSubfolder={this.handleCreateSubfolder}
             />
@@ -790,9 +773,7 @@ class Library extends Component {
                     onTypeFilter={this.handleTypeFilter}
                     onSort={this.handleSort}
                     onTagClick={this.handleTagFilterClick}
-                    onViewModeChange={(mode) =>
-                      this.setState({ viewMode: mode })
-                    }
+                    onViewModeChange={this.handleViewModeChange}
                     isSelectionMode={isSelectionMode}
                     selectedAssets={selectedAssets}
                     onToggleSelectionMode={this.toggleSelectionMode}
@@ -818,12 +799,8 @@ class Library extends Component {
                     onPageChange={this.handlePageChange}
                     onBatchArchive={this.handleBatchArchive}
                     onBatchDelete={this.handleBatchDelete}
-                    onUploadClick={() =>
-                      this.setState({ isUploadModalOpen: true })
-                    }
-                    onMoveModalOpen={() =>
-                      this.setState({ isMoveModalOpen: true })
-                    }
+                    onUploadClick={this.handleOpenUploadModal}
+                    onMoveModalOpen={this.handleOpenMoveModal}
                   />
                 </div>
               ) : (
@@ -846,7 +823,7 @@ class Library extends Component {
                   onMove={this.handleMoveAssetSingle}
                   onArchive={this.handleArchiveAsset}
                   onRestore={this.handleRestoreAsset}
-                  onClose={() => this.setState({ selectedAsset: null })}
+                  onClose={this.handleCloseAssetDetail}
                 />
               </div>
             )}
@@ -872,98 +849,34 @@ class Library extends Component {
 
           <TagManagementModal
             isOpen={isTagManagementModalOpen}
-            onClose={() => this.setState({ isTagManagementModalOpen: false })}
+            onClose={this.handleCloseTagManagement}
             onTagChange={this.handleTagChange}
           />
 
           <CategoryManagementModal
             isOpen={this.state.isCaptionCategoryManagementOpen}
-            onClose={() =>
-              this.setState({ isCaptionCategoryManagementOpen: false })
-            }
+            onClose={this.handleCloseCategoryManagement}
             onCategoryChange={this.loadCaptionMeta}
           />
 
-          {/* Delete Category Confirmation */}
           <ConfirmationModal
             isOpen={this.state.isDeleteCategoryConfirmationOpen}
-            onClose={() =>
-              this.setState({
-                isDeleteCategoryConfirmationOpen: false,
-                deleteCategoryData: null,
-              })
-            }
-            onConfirm={async () => {
-              await this.performDeleteCategory();
-              this.setState({
-                isDeleteCategoryConfirmationOpen: false,
-                deleteCategoryData: null,
-              });
-            }}
+            onClose={this.handleCloseDeleteCategoryConfirmation}
+            onConfirm={this.handleConfirmDeleteCategory}
             title="Delete Category"
             message={`Are you sure you want to delete "${this.state.deleteCategoryData ? (typeof this.state.deleteCategoryData === "object" ? this.state.deleteCategoryData.name : this.state.deleteCategoryData) : ""}"? Templates in this category will become uncategorized.`}
             confirmText="Delete"
             variant="danger"
           />
 
-          {/* Rename Category Modal */}
           {this.state.isRenameCategoryModalOpen && (
-            <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-              <div className="bg-white rounded-xl shadow-lg w-full max-w-sm mx-4 overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200">
-                <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Rename Category
-                  </h3>
-                  <button
-                    onClick={() =>
-                      this.setState({ isRenameCategoryModalOpen: false })
-                    }
-                    className="p-1 text-slate-400 hover:text-slate-700 transition-colors rounded-md hover:bg-slate-100"
-                  >
-                    <HiOutlineXMark size={18} />
-                  </button>
-                </div>
-                <div className="p-6">
-                  <label className="block text-xs font-medium text-slate-600 mb-2">
-                    Category Name
-                  </label>
-                  <input
-                    type="text"
-                    value={this.state.renamingCategoryData.name}
-                    onChange={(e) =>
-                      this.setState({
-                        renamingCategoryData: {
-                          ...this.state.renamingCategoryData,
-                          name: e.target.value,
-                        },
-                      })
-                    }
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/10 transition-all"
-                    autoFocus
-                    onKeyDown={(e) =>
-                      e.key === "Enter" && this.handleSaveCategoryRename()
-                    }
-                  />
-                </div>
-                <div className="px-5 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
-                  <button
-                    onClick={() =>
-                      this.setState({ isRenameCategoryModalOpen: false })
-                    }
-                    className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={this.handleSaveCategoryRename}
-                    disabled={this.state.isSavingCategory}
-                    className="px-5 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800 transition-all disabled:opacity-50 shadow-sm"
-                  >
-                    {this.state.isSavingCategory ? "Saving..." : "Save"}
-                  </button>
-                </div>
-              </div>
-            </div>
+            <RenameCategoryModal
+              name={this.state.renamingCategoryData.name}
+              isSaving={this.state.isSavingCategory}
+              onNameChange={this.handleRenameCategoryNameChange}
+              onSave={this.handleSaveCategoryRename}
+              onClose={this.handleCloseRenameCategoryModal}
+            />
           )}
         </>
       </div>

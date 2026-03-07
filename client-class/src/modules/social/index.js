@@ -1,44 +1,22 @@
-import Posts from '@/modules/social/pages/Posts';
-import PostManagement from '@/modules/social/pages/PostManagement';
-import Approval from '@/modules/social/pages/Approval';
-import Calendar from '@/modules/social/pages/Calendar';
-import InsightsDashboard from '@/modules/social/pages/InsightsDashboard';
-import Accounts from '@/modules/social/pages/Accounts';
-import Settings from '@/modules/social/pages/Settings';
-import FacebookCallback from '@/modules/social/features/auth/pages/FacebookCallback';
-import GoogleCallback from '@/modules/social/features/auth/pages/GoogleCallback';
-import TikTokCallback from '@/modules/social/features/auth/pages/TikTokCallback';
-import Login from '@/modules/social/pages/Login';
-import Library from '@/modules/social/pages/Library';
+import ProtectedRoute from './features/accounts/auth/ProtectedRoute';
+import FacebookCallback from './pages/FacebookCallback';
+import GoogleCallback from './pages/GoogleCallback';
+import TikTokCallback from './pages/TikTokCallback';
+import Accounts from './pages/Accounts';
+import SocialCalendar from './pages/SocialCalendar';
+import Insights from './pages/Insights';
+import Library from './pages/Library';
+import Login from './pages/Login';
+import PostManagement from './pages/PostManagement';
+import Settings from './pages/Settings';
+import { calendarService, insightsService, postsService } from './services';
 
-import ProtectedRoute from '@/modules/social/features/auth/components/ProtectedRoute';
-
-export {
-    Posts,
-    PostManagement,
-    Calendar,
-    InsightsDashboard,
-    Accounts,
-    Settings,
-    FacebookCallback,
-    GoogleCallback,
-    TikTokCallback,
-    Login,
-    Library,
-    ProtectedRoute
-};
-
-import { postsService } from '@/shared/services/postsService';
-import { calendarService } from '@/shared/services/calendarService';
-import insightsService from '@/shared/services/insightsService';
-
-
-export const socialRoutes = [
-    { path: 'posts', Component: Posts, name: 'Posts' },
-    { path: 'calendar', Component: Calendar, name: 'Calendar' },
-    { path: 'insights', Component: InsightsDashboard, name: 'Insights' },
-    { path: 'insights/:accountId', Component: InsightsDashboard, name: 'Insights Account' },
-    { path: 'insights/:accountId/:tab', Component: InsightsDashboard, name: 'Insights Tab' },
+const socialRoutes = [
+    { path: 'posts', Component: PostManagement, name: 'Posts' },
+    { path: 'calendar', Component: SocialCalendar, name: 'Calendar' },
+    { path: 'insights', Component: Insights, name: 'Insights' },
+    { path: 'insights/:accountId', Component: Insights, name: 'Insights Account' },
+    { path: 'insights/:accountId/:tab', Component: Insights, name: 'Insights Tab' },
     { path: 'accounts', Component: Accounts, name: 'Accounts' },
     { path: 'settings', Component: Settings, name: 'Settings' },
     { path: 'callback/facebook', Component: FacebookCallback, name: 'Facebook Callback' },
@@ -46,7 +24,7 @@ export const socialRoutes = [
     { path: 'callback/tiktok', Component: TikTokCallback, name: 'TikTok Callback' },
 ];
 
-export const socialConfig = {
+const socialConfig = {
     name: 'Social Management',
     description: 'Manage social media posts, scheduling, and insights',
     icon: 'Share2',
@@ -55,11 +33,27 @@ export const socialConfig = {
     version: '1.0.0',
 };
 
-
-export const socialServices = {
+const socialServices = {
     posts: postsService,
     calendar: calendarService,
     insights: insightsService,
+};
+
+export {
+    Accounts,
+    FacebookCallback,
+    GoogleCallback,
+    Insights,
+    Library,
+    Login,
+    PostManagement,
+    ProtectedRoute,
+    Settings,
+    SocialCalendar,
+    TikTokCallback,
+    socialConfig,
+    socialRoutes,
+    socialServices,
 };
 
 export default {

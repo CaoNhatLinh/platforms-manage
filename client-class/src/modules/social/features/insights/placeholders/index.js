@@ -1,0 +1,1 @@
+export { default as NoAccountPlaceholder } from './NoAccountPlaceholder';

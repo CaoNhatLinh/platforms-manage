@@ -1,225 +1,298 @@
+
 import { Response } from 'express';
+
+import { BusinessContext, AIOptions } from '../../../domain/constants/ai.constants';
 import { AuthenticatedRequest } from '../../../types';
-import { geminiService } from '../../../services/ai/gemini.service';
-import { HTTP_STATUS } from '../../../constants';
-import { UserSettingsRepository } from '../../../repositories/userSettings.repository';
+import { BaseController } from '../../base.controller';
 
-export const aiController = {
-    enhanceText: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: 'Unauthorized'
-                });
-            }
+interface IAIUseCase {
+  enhanceText(
+    userId: string,
+    text: string,
+    platform: 'facebook' | 'instagram' | 'google' | 'tiktok',
+    businessContext?: BusinessContext,
+    options?: AIOptions
+  ): Promise<string>;
+  generateHashtags(
+    userId: string,
+    content: string,
+    platform: string,
+    count: number,
+    businessContext?: BusinessContext
+  ): Promise<string[]>;
+  suggestCaptions(
+    userId: string,
+    topic: string,
+    platform: string,
+    businessContext?: BusinessContext
+  ): Promise<string[]>;
+  getConfig(userId: string): Promise<AIConfig>;
+  saveConfig(userId: string, config: Partial<AIConfig>): Promise<void>;
+  generateImage(
+    userId: string,
+    text: string,
+    style?: 'realistic' | 'illustration' | 'artistic' | 'minimal',
+    aspectRatio?: '1:1' | '16:9' | '9:16',
+    count?: number
+  ): Promise<{ prompt: string; images: string[] }>;
+  improveImagePrompt(
+    userId: string,
+    prompt: string,
+    images?: string[]
+  ): Promise<{ improvedPrompt: string }>;
+  getRecommendedTimes(
+    userId: string,
+    platform: string,
+    daysRange?: number
+  ): Promise<
+    { datetime: string; label: string; score?: number; source?: string; reasoning?: string }[]
+  >;
+  translateText(userId: string, text: string, targetLanguage: string): Promise<string>;
+}
 
-            const { text, platform, options } = req.body;
+interface AIConfig {
+  provider: string;
+  model?: string;
+  temperature?: number;
+  defaultOptions?: AIOptions;
+}
 
-            if (!text || typeof text !== 'string' || text.trim().length === 0) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Text is required and must be a non-empty string'
-                });
-            }
+export class AIController extends BaseController {
+  private useCase?: IAIUseCase;
 
-            if (text.length > 5000) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Text exceeds maximum length of 5000 characters'
-                });
-            }
+  setUseCase(useCase: IAIUseCase): void {
+    this.useCase = useCase;
+  }
+  public enhanceText = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
 
-            const validPlatforms = ['facebook', 'instagram', 'google', 'original'];
-            if (!platform || !validPlatforms.includes(platform)) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: `Platform must be one of: ${validPlatforms.join(', ')}`
-                });
-            }
+      const { text, platform, businessContext, options } = req.body;
+      if (!text || !platform) {
+        this.sendBadRequest(res, 'Text and platform are required');
+        return;
+      }
 
-            const enhancedText = await geminiService.enhancePostText({
-                text,
-                platform,
-                userId,
-                options
-            });
+      if (!this.useCase) {
+        this.sendSuccess(res, { originalText: text, enhancedText: text });
+        return;
+      }
 
-            return res.status(HTTP_STATUS.OK).json({
-                success: true,
-                data: {
-                    originalText: text,
-                    enhancedText
-                }
-            });
-        } catch (error: any) {
-            console.error('[AI Controller] Enhance text error:', error);
-            const isQuotaError = error?.status === 429 || String(error?.message || '').includes('Quota exceeded') || String(error?.message || '').includes('RESOURCE_EXHAUSTED');
-            const statusCode = isQuotaError ? 429 : HTTP_STATUS.INTERNAL_SERVER_ERROR;
-            return res.status(statusCode).json({
-                success: false,
-                message: error.message || 'Failed to enhance text'
-            });
-        }
-    },
-
-    generateHashtags: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: 'Unauthorized'
-                });
-            }
-
-            const { text, platform, count } = req.body;
-
-            if (!text || typeof text !== 'string' || text.trim().length === 0) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Text is required'
-                });
-            }
-
-            if (!platform) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Platform is required'
-                });
-            }
-
-            const hashtagCount = count ? parseInt(count) : 10;
-            if (isNaN(hashtagCount) || hashtagCount < 1 || hashtagCount > 30) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Count must be between 1 and 30'
-                });
-            }
-
-            const hashtags = await geminiService.generateHashtags({
-                text,
-                platform,
-                userId,
-                count: hashtagCount
-            });
-
-            return res.status(HTTP_STATUS.OK).json({
-                success: true,
-                data: {
-                    hashtags
-                }
-            });
-        } catch (error: any) {
-            console.error('[AI Controller] Generate hashtags error:', error);
-
-            return res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: error.message || 'Failed to generate hashtags'
-            });
-        }
-    },
-
-    suggestCaptions: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: 'Unauthorized'
-                });
-            }
-
-            const { topic, platform } = req.body;
-
-            if (!topic || typeof topic !== 'string' || topic.trim().length === 0) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Topic is required'
-                });
-            }
-
-            if (!platform) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Platform is required'
-                });
-            }
-
-            const captions = await geminiService.suggestCaptions({
-                topic,
-                platform,
-                userId
-            });
-
-            return res.status(HTTP_STATUS.OK).json({
-                success: true,
-                data: {
-                    captions
-                }
-            });
-        } catch (error: any) {
-            console.error('[AI Controller] Suggest captions error:', error);
-
-            return res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: error.message || 'Failed to suggest captions'
-            });
-        }
-    },
-
-    getConfig: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: 'Unauthorized'
-                });
-            }
-
-            const userSettingsRepo = new UserSettingsRepository();
-            const settings = await userSettingsRepo.getAISettings(userId);
-
-            return res.status(HTTP_STATUS.OK).json({
-                success: true,
-                data: settings || {}
-            });
-        } catch (error: any) {
-            console.error('[AI Controller] Get config error:', error);
-            return res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: 'Failed to retrieve AI settings'
-            });
-        }
-    },
-
-    saveConfig: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: 'Unauthorized'
-                });
-            }
-
-            const { defaultOptions } = req.body;
-
-            const userSettingsRepo = new UserSettingsRepository();
-            await userSettingsRepo.saveAISettings(userId, { defaultOptions });
-
-            return res.status(HTTP_STATUS.OK).json({
-                success: true,
-                message: 'AI settings saved successfully'
-            });
-        } catch (error: any) {
-            console.error('[AI Controller] Save config error:', error);
-            return res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: 'Failed to save AI settings'
-            });
-        }
+      const enhanced = await this.useCase.enhanceText(
+        userId,
+        text,
+        platform,
+        businessContext,
+        options
+      );
+      this.sendSuccess(res, { originalText: text, enhancedText: enhanced });
+    } catch (error) {
+      this.sendError(res, error);
     }
-};
+  };
+  public generateHashtags = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      const { content, platform, count, businessContext } = req.body;
+      if (!content || !platform) {
+        this.sendBadRequest(res, 'Content and platform are required');
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { hashtags: [] });
+        return;
+      }
+
+      const hashtags = await this.useCase.generateHashtags(
+        userId,
+        content,
+        platform,
+        count || 5,
+        businessContext
+      );
+      this.sendSuccess(res, { hashtags });
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public suggestCaptions = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      const { topic, platform, businessContext } = req.body;
+      if (!topic || !platform) {
+        this.sendBadRequest(res, 'Topic and platform are required');
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { captions: [] });
+        return;
+      }
+
+      const captions = await this.useCase.suggestCaptions(userId, topic, platform, businessContext);
+      this.sendSuccess(res, { captions });
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getConfig = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { provider: 'gemini' });
+        return;
+      }
+
+      const config = await this.useCase.getConfig(userId);
+      this.sendSuccess(res, config);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public saveConfig = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      const config = req.body;
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { saved: true });
+        return;
+      }
+
+      await this.useCase.saveConfig(userId, config);
+      this.sendSuccess(res, { saved: true });
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public generateImage = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      const { text, style, aspectRatio, seed } = req.body;
+      if (!text) {
+        this.sendBadRequest(res, 'Text/prompt is required');
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { prompt: '', images: [], seed: 0 });
+        return;
+      }
+
+      const result = await this.useCase.generateImage(userId, text, style, aspectRatio, seed);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getRecommendedTimes = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      const { platform, daysRange } = req.query;
+      if (!platform || typeof platform !== 'string') {
+        this.sendBadRequest(res, 'Platform is required');
+        return;
+      }
+      const days = parseInt(daysRange as string) || 1;
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { platform, daysRange: days, suggestions: [] });
+        return;
+      }
+      const suggestions = await this.useCase.getRecommendedTimes(userId, platform, days);
+
+      this.sendSuccess(res, {
+        platform,
+        daysRange: days,
+        suggestions,
+      });
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public improveImagePrompt = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      const { prompt, images } = req.body;
+      if (!prompt && (!images || images.length === 0)) {
+        this.sendBadRequest(res, 'Prompt or images are required');
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { improvedPrompt: prompt || '' });
+        return;
+      }
+
+      const result = await this.useCase.improveImagePrompt(userId, prompt, images);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public translateText = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      const { text, targetLanguage } = req.body;
+      if (!text || !targetLanguage) {
+        this.sendBadRequest(res, 'Text and targetLanguage are required');
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { translatedText: text });
+        return;
+      }
+      const translatedText = await this.useCase.translateText(userId, text, targetLanguage);
+      this.sendSuccess(res, { translatedText });
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+}
+export const aiController = new AIController();

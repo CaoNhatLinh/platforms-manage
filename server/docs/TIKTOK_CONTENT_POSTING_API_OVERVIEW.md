@@ -101,6 +101,7 @@ Flow chuẩn:
      - `privacy_level` (`PUBLIC_TO_EVERYONE`, `MUTUAL_FOLLOW_FRIENDS`, `SELF_ONLY`).
      - `disable_duet`, `disable_comment`, `disable_stitch`.
      - `video_cover_timestamp_ms` (frame chọn thumbnail).
+     - `idempotency_key` (string, optional) - **✅ IMPLEMENTED**: Ngăn duplicate posts khi retry.
    - `source_info`:
      - `source` = `FILE_UPLOAD` hoặc `PULL_FROM_URL`.
      - Nếu `FILE_UPLOAD`: gửi `video_size`, `chunk_size`, `total_chunk_count`.
@@ -112,7 +113,7 @@ Flow chuẩn:
 ### 2.4. Đăng ảnh (Photo Post)
 
 - Endpoint **`/v2/post/publish/content/init/`** cho **photo post / carousel**:
-  - `post_info`: `title`, `description`, `privacy_level`, `disable_comment`, `auto_add_music`…
+  - `post_info`: `title`, `description`, `privacy_level`, `disable_comment`, `auto_add_music`, `idempotency_key`…
   - `source_info`:
     - `source` = `PULL_FROM_URL`.
     - `photo_cover_index`.

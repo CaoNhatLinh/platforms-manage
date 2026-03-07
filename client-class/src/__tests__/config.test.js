@@ -2,7 +2,7 @@
  * Tests for API configuration constants  
  */
 import { describe, it, expect } from 'vitest';
-import { API_BASE_URL, API_ENDPOINTS, ERROR_MESSAGES, SUCCESS_MESSAGES } from '@/shared/constants/config';
+import { API_BASE_URL, API_ENDPOINTS, ERROR_MESSAGES, SUCCESS_MESSAGES } from '../modules/social/constants/config';
 
 describe('config constants', () => {
   it('should have API_BASE_URL defined', () => {

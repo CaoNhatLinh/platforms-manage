@@ -1,238 +1,175 @@
-/**
- * Types cho Post Detail Modal Feature
- * Định nghĩa các interface cho API response và data structures
- */
-
-// ============================================
-// BASE TYPES
-// ============================================
+import { Platform as PlatformBase } from './platform.types';
+const MS_PER_SECOND = 1000;
 
 export type PostType = 'post' | 'reel' | 'story' | 'scheduled';
-export type Platform = 'facebook' | 'instagram';
+export type Platform = PlatformBase;
 export type MediaType = 'IMAGE' | 'VIDEO' | 'CAROUSEL_ALBUM' | 'REELS' | 'STORY';
 
-// ============================================
-// ENGAGEMENT TYPES
-// ============================================
-
 export interface PostEngagement {
-    likes: number;
-    comments: number;
-    shares: number;
-    saves?: number; // Chỉ có trên Instagram
+  likes: number;
+  comments: number;
+  shares: number;
+  saves?: number; // Ch? c� tr�n Instagram
 }
 
 export interface FacebookReactions {
-    like: number;
-    love: number;
-    wow: number;
-    haha: number;
-    sad: number;
-    angry: number;
+  like: number;
+  love: number;
+  wow: number;
+  haha: number;
+  sad: number;
+  angry: number;
 }
 
-// ============================================
-// INSIGHTS TYPES
-// ============================================
-
 export interface BaseInsights {
-    impressions?: number;
-    reach?: number;
+  impressions?: number;
+  reach?: number;
 }
 
 export interface FacebookPostInsights extends BaseInsights {
-    clicks?: number;
-    engagedUsers?: number;
-    reactions?: FacebookReactions;
+  clicks?: number;
+  engagedUsers?: number;
+  reactions?: FacebookReactions;
 }
 
 export interface FacebookReelInsights extends BaseInsights {
-    totalVideoViews?: number;
-    uniqueVideoViews?: number;
-    avgWatchTime?: number; // milliseconds
-    completeViews?: number;
-    plays?: number;
-    retention?: number[]; // Percentage at each timestamp
+  totalVideoViews?: number;
+  uniqueVideoViews?: number;
+  avgWatchTime?: number; // Milliseconds
+  completeViews?: number;
+  plays?: number;
+  retention?: number[]; // Percentage at each timestamp
 }
 
 export interface InstagramPostInsights extends BaseInsights {
-    engagement?: number;
-    saved?: number;
+  engagement?: number;
+  saved?: number;
 }
 
 export interface InstagramReelInsights extends BaseInsights {
-    plays?: number;
-    likes?: number;
-    comments?: number;
-    shares?: number;
-    saved?: number;
-    totalInteractions?: number;
-    avgWatchTime?: number; // milliseconds
-    videoViewTotalTime?: number; // milliseconds
+  plays?: number;
+  likes?: number;
+  comments?: number;
+  shares?: number;
+  saved?: number;
+  totalInteractions?: number;
+  avgWatchTime?: number; // Milliseconds
+  videoViewTotalTime?: number; // Milliseconds
 }
 
 export interface StoryInsights extends BaseInsights {
-    exits?: number;
-    replies?: number;
-    tapsForward?: number;
-    tapsBack?: number;
+  exits?: number;
+  replies?: number;
+  tapsForward?: number;
+  tapsBack?: number;
 }
-
-// Union type cho tất cả insights
 export type PostInsights =
-    | FacebookPostInsights
-    | FacebookReelInsights
-    | InstagramPostInsights
-    | InstagramReelInsights
-    | StoryInsights;
-
-// ============================================
-// SCHEDULED POST TYPES
-// ============================================
+  | FacebookPostInsights
+  | FacebookReelInsights
+  | InstagramPostInsights
+  | InstagramReelInsights
+  | StoryInsights;
 
 export interface ScheduledPostInfo {
-    scheduledTime: string; // ISO date string
-    targetPlatforms: Platform[];
-    status: 'pending' | 'processing' | 'failed';
-    failureReason?: string;
+  scheduledTime: string; // ISO date string
+  targetPlatforms: Platform[];
+  status: 'pending' | 'processing' | 'failed';
+  failureReason?: string;
 }
-
-// ============================================
-// ACCOUNT TYPES
-// ============================================
 
 export interface PostAccount {
-    id: string;
-    name: string;
-    avatarUrl?: string;
-    platform: Platform;
+  id: string;
+  name: string;
+  avatarUrl?: string;
+  platform: Platform;
 }
 
-// ============================================
-// MEDIA TYPES
-// ============================================
-
-export interface MediaItem {
-    id: string;
-    url: string;
-    type: 'image' | 'video';
-    thumbnailUrl?: string;
+export interface PostDetailMediaItem {
+  id: string;
+  url: string;
+  type: 'image' | 'video';
+  thumbnailUrl?: string;
 }
-
-// ============================================
-// MAIN POST DETAIL DTO
-// ============================================
 
 export interface PostDetailDTO {
-    // Identifiers
-    id: string;
-    platform: Platform;
-    type: PostType;
-    mediaType: MediaType;
-
-    // Content
-    content: string;
-    caption?: string;
-
-    // Media - sử dụng cấu trúc mới thống nhất
-    media?: MediaItem[];
-
-    // Timestamps
-    createdAt: string;
-    updatedAt?: string;
-
-    // Account Info
-    account: PostAccount;
-
-    // Engagement (luôn có cho published posts)
-    engagement: PostEngagement;
-
-    // Insights (platform-specific, nullable)
-    insights?: PostInsights;
-
-    // Scheduled Info (chỉ cho scheduled posts)
-    scheduled?: ScheduledPostInfo;
-
-    // External link - permalink đến bài viết
-    link?: string;
-
-    // Additional metadata
-    isHidden?: boolean;
-    isExpired?: boolean;
+  id: string;
+  platform: Platform;
+  type: PostType;
+  mediaType: MediaType;
+  content: string;
+  caption?: string;
+  media?: PostDetailMediaItem[];
+  createdAt: string;
+  updatedAt?: string;
+  account: PostAccount;
+  engagement: PostEngagement;
+  insights?: PostInsights;
+  scheduled?: ScheduledPostInfo;
+  link?: string;
+  isHidden?: boolean;
+  isExpired?: boolean;
 }
-
-// ============================================
-// API RESPONSE TYPES
-// ============================================
 
 export interface PostDetailResponse {
-    success: boolean;
-    data: PostDetailDTO;
-    error?: string;
+  success: boolean;
+  data: PostDetailDTO;
+  error?: string;
 }
 
-// ============================================
-// REQUEST TYPES
-// ============================================
-
 export interface GetPostDetailParams {
-    id: string;
+  id: string;
 }
 
 export interface GetPostDetailQuery {
-    includeInsights?: boolean; // Default: true
-    includeComments?: boolean; // Default: false
+  includeInsights?: boolean; // Default: true
+  includeComments?: boolean; // Default: false
 }
 
-// ============================================
-// HELPER TYPES cho Frontend
-// ============================================
-
 export interface InsightCardData {
-    icon: string; // Lucide icon name
-    label: string;
-    value: string | number;
-    change?: number; // Percentage change
-    trend?: 'up' | 'down' | 'neutral';
+  icon: string; // Lucide icon name
+  label: string;
+  value: string | number;
+  change?: number; // Percentage change
+  trend?: 'up' | 'down' | 'neutral';
 }
 
 export interface MetricDisplayConfig {
-    key: string; // Metric key - sử dụng string thay vì keyof để linh hoạt hơn
-    label: string;
-    icon: string;
-    formatter?: (value: number) => string;
+  key: string; // Metric key - s? d?ng string thay v� keyof d? linh ho?t hon
+  label: string;
+  icon: string;
+  formatter?: (value: number) => string;
 }
-
-// Config cho từng loại post
 export const FACEBOOK_POST_METRICS: MetricDisplayConfig[] = [
-    { key: 'impressions', label: 'Impressions', icon: 'Eye' },
-    { key: 'reach', label: 'Reach', icon: 'Users' },
-    { key: 'clicks', label: 'Clicks', icon: 'MousePointer' },
-    { key: 'engagedUsers', label: 'Engaged Users', icon: 'TrendingUp' }
+  { key: 'impressions', label: 'Impressions', icon: 'Eye' },
+  { key: 'reach', label: 'Reach', icon: 'Users' },
+  { key: 'clicks', label: 'Clicks', icon: 'MousePointer' },
+  { key: 'engagedUsers', label: 'Engaged Users', icon: 'TrendingUp' },
 ];
 
 export const INSTAGRAM_POST_METRICS: MetricDisplayConfig[] = [
-    { key: 'reach', label: 'Reach', icon: 'Users' },
-    { key: 'impressions', label: 'Impressions', icon: 'Eye' },
-    { key: 'engagement', label: 'Engagement', icon: 'Activity' },
-    { key: 'saved', label: 'Saves', icon: 'Bookmark' }
+  { key: 'reach', label: 'Reach', icon: 'Users' },
+  { key: 'impressions', label: 'Impressions', icon: 'Eye' },
+  { key: 'engagement', label: 'Engagement', icon: 'Activity' },
+  { key: 'saved', label: 'Saves', icon: 'Bookmark' },
 ];
 
 export const REEL_METRICS: MetricDisplayConfig[] = [
-    { key: 'plays', label: 'Plays', icon: 'Play' },
-    { key: 'reach', label: 'Reach', icon: 'Users' },
-    {
-        key: 'avgWatchTime', label: 'Avg Watch Time', icon: 'Clock',
-        formatter: (ms: number) => `${(ms / 1000).toFixed(1)}s`
-    },
-    { key: 'totalInteractions', label: 'Interactions', icon: 'Activity' }
+  { key: 'plays', label: 'Plays', icon: 'Play' },
+  { key: 'reach', label: 'Reach', icon: 'Users' },
+  {
+    key: 'avgWatchTime',
+    label: 'Avg Watch Time',
+    icon: 'Clock',
+    formatter: (ms: number) => `${(ms / MS_PER_SECOND).toFixed(1)}s`,
+  },
+  { key: 'totalInteractions', label: 'Interactions', icon: 'Activity' },
 ];
 
 export const STORY_METRICS: MetricDisplayConfig[] = [
-    { key: 'impressions', label: 'Impressions', icon: 'Eye' },
-    { key: 'reach', label: 'Reach', icon: 'Users' },
-    { key: 'tapsForward', label: 'Taps Forward', icon: 'ArrowRight' },
-    { key: 'tapsBack', label: 'Taps Back', icon: 'ArrowLeft' },
-    { key: 'exits', label: 'Exits', icon: 'LogOut' },
-    { key: 'replies', label: 'Replies', icon: 'MessageCircle' }
+  { key: 'impressions', label: 'Impressions', icon: 'Eye' },
+  { key: 'reach', label: 'Reach', icon: 'Users' },
+  { key: 'tapsForward', label: 'Taps Forward', icon: 'ArrowRight' },
+  { key: 'tapsBack', label: 'Taps Back', icon: 'ArrowLeft' },
+  { key: 'exits', label: 'Exits', icon: 'LogOut' },
+  { key: 'replies', label: 'Replies', icon: 'MessageCircle' },
 ];

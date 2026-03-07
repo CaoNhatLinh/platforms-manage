@@ -1,313 +1,464 @@
+
 import { Response } from 'express';
+
+import {
+  IInsightsUseCase,
+  InsightOptions,
+  TopContentOptions,
+} from '../../../application/use-cases/insights/InsightsUseCase';
 import { AuthenticatedRequest } from '../../../types';
-import { insightsHandler } from '../../../handlers/insights.handler';
-import { socialAccountsRepository } from '../../../repositories/socialAccounts.repository';
-import { HTTP_STATUS, ERROR_MESSAGES } from '../../../constants';
+import { MetricType, ContentType } from '../../../types/dtos/metric-chart.dto';
+import { createLogger } from '../../../utils/logger';
 import { BaseController } from '../../base.controller';
+const logger = createLogger('InsightsController');
 
-class InsightsController extends BaseController {
+export class InsightsController extends BaseController {
+  private useCase?: IInsightsUseCase;
 
-    /**
-     * GET /api/insights/page/:accountId?period=day|week|days_28
-     * Get page insights with configurable period (supports Facebook and Instagram)
-     */
-    public getPageInsights = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-        try {
-            const { accountId } = req.params;
-            const period = (req.query.period as 'day' | 'week' | 'days_28') || 'days_28';
-            const userId = req.user?.uid;
+  setUseCase(useCase: IInsightsUseCase): void {
+    this.useCase = useCase;
+  }
+  private parseDateParam(value: string | undefined): Date | undefined {
+    if (!value) {
+      return undefined;
+    }
+    const num = Number(value);
+    if (!isNaN(num)) {
+      return new Date(num * 1000);
+    }
+    return new Date(value);
+  }
+  public getPageInsights = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
 
-            if (!userId) {
-                this.sendUnauthorized(res, ERROR_MESSAGES.UNAUTHORIZED);
-                return;
+      const { accountId } = req.params as { accountId: string };
+
+      const options: InsightOptions = {
+        period: (req.query.period as string) || '7d',
+        since: this.parseDateParam(req.query.since as string),
+        until: this.parseDateParam(req.query.until as string),
+        contentType: req.query.contentType as string,
+      };
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { accountId, metrics: {} });
+        return;
+      }
+
+      const result = await this.useCase.getPage(userId, accountId, options);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getVideoAnalytics = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { analytics: {} });
+        return;
+      }
+
+      const result = await this.useCase.getVideoAnalytics(userId, req.params.accountId as string);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getAudienceGrowth = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      const period = (req.query.period as string) || '7d';
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { growth: [] });
+        return;
+      }
+
+      const result = await this.useCase.getAudienceGrowth(userId, req.params.accountId as string, period);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getPostDistribution = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { distribution: {} });
+        return;
+      }
+
+      const result = await this.useCase.getPostDistribution(userId, req.params.accountId as string);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getTopContent = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      const sinceDate = this.parseDateParam(req.query.since as string);
+      const untilDate = this.parseDateParam(req.query.until as string);
+
+      const options: TopContentOptions = {
+        type: (req.query.type as string) || (req.query.contentType as string),
+        period: (req.query.period as string) || '7d',
+        limit: parseInt(req.query.limit as string) || 10,
+        since: sinceDate ? Math.floor(sinceDate.getTime() / 1000) : undefined,
+        until: untilDate ? Math.floor(untilDate.getTime() / 1000) : undefined,
+      };
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { content: [] });
+        return;
+      }
+
+      const result = await this.useCase.getTopContent(userId, req.params.accountId as string, options);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getContentStats = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { stats: {} });
+        return;
+      }
+
+      const { accountId } = req.params as { accountId: string };
+      const options: InsightOptions = {
+        period: (req.query.period as string) || '7d',
+        since: this.parseDateParam(req.query.since as string),
+        until: this.parseDateParam(req.query.until as string),
+        contentType: req.query.contentType as string,
+      };
+
+      const result = await this.useCase.getContentStats(userId, accountId, options);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getEngagement = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, {});
+        return;
+      }
+
+      const { accountId } = req.params as { accountId: string };
+      const options: InsightOptions = {
+        since: this.parseDateParam(req.query.since as string),
+        until: this.parseDateParam(req.query.until as string),
+        contentType: req.query.contentType as string,
+      };
+
+      const result = await this.useCase.getEngagementBreakdown(userId, accountId, options);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getPostInsights = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { metrics: {} });
+        return;
+      }
+
+      const result = await this.useCase.getPost(userId, req.params.postId as string);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getAccountProfile = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { profile: {} });
+        return;
+      }
+
+      const result = await this.useCase.getProfile(userId, req.params.accountId as string);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getInstagramAudienceDemographics = async (
+    req: AuthenticatedRequest,
+    res: Response
+  ): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { demographics: {} });
+        return;
+      }
+
+      const result = await this.useCase.getInstagramAudience(userId, req.params.accountId as string);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getPageOverview = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { overview: {} });
+        return;
+      }
+
+      const options: InsightOptions = {
+        period: (req.query.period as string) || '7d',
+        since: this.parseDateParam(req.query.since as string),
+        until: this.parseDateParam(req.query.until as string),
+      };
+
+      const result = await this.useCase.getOverview(userId, req.params.accountId as string, options);
+      const raw = result._raw || {};
+      if (raw.metrics) {
+        this.sendSuccess(res, {
+          overview: {
+            platform: result.platform || raw.platform || 'facebook',
+            metrics: raw.metrics,
+            period: raw.period || {
+              since: raw.periodSince,
+              until: raw.periodUntil,
+              days: raw.periodDays || 30,
+              label: `Last ${raw.periodDays || 30} days`,
+            },
+          },
+        });
+        return;
+      }
+      const v1Response = {
+        overview: {
+          platform: result.platform || 'facebook',
+          metrics: {
+            views: {
+              value: result.views ?? raw.views ?? 0,
+              trend: raw.viewsTrend ?? 0,
+              breakdowns: raw.breakdowns?.views,
+            },
+            ...(raw.reach !== undefined
+              ? {
+                  reach: {
+                    value: result.reach ?? raw.reach ?? 0,
+                    trend: raw.reachTrend ?? 0,
+                    breakdowns: raw.breakdowns?.reach,
+                  },
+                }
+              : {}),
+            ...(raw.interactions !== undefined || result.engagement !== undefined
+              ? {
+                  interactions: {
+                    value: result.engagement ?? raw.interactions ?? 0,
+                    trend: raw.interactionsTrend ?? 0,
+                    breakdowns: raw.breakdowns?.interactions,
+                  },
+                }
+              : {}),
+            visits: {
+              value: result.profileViews ?? raw.visits ?? 0,
+              trend: raw.visitsTrend ?? 0,
+            },
+            follows: {
+              value: result.followers ?? raw.follows ?? 0,
+              trend: raw.followsTrend ?? 0,
+              breakdowns: raw.breakdowns?.follows,
+            },
+          },
+          period: {
+            since: raw.periodSince,
+            until: raw.periodUntil,
+            days: raw.periodDays || 30,
+            label: `Last ${raw.periodDays || 30} days`,
+          },
+        },
+      };
+
+      logger.info('[Controller] getPageOverview response:', {
+        metadata: {
+          platform: v1Response.overview.platform,
+          viewsValue: v1Response.overview.metrics.views.value,
+        },
+      });
+
+      this.sendSuccess(res, v1Response);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getResultsMetrics = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { results: {} });
+        return;
+      }
+
+      const options: InsightOptions = {
+        period: (req.query.period as string) || '7d',
+        since: this.parseDateParam(req.query.since as string),
+        until: this.parseDateParam(req.query.until as string),
+      };
+
+      const result = await this.useCase.getResults(userId, req.params.accountId as string, options);
+      const raw = result as any;
+      if (raw.metrics) {
+        const metrics = { ...raw.metrics };
+        if (raw.metricCharts) {
+          Object.keys(metrics).forEach((key) => {
+            if (raw.metricCharts[key] && !metrics[key].chartData) {
+              metrics[key] = {
+                ...metrics[key],
+                chartData: raw.metricCharts[key],
+              };
             }
-
-            const account = await socialAccountsRepository.findByIdAndUser(accountId, userId);
-            if (!account) {
-                this.sendNotFound(res, 'Account not found');
-                return;
-            }
-
-            let insights;
-
-            // Route to appropriate handler based on provider
-            if (account.provider === 'instagram_business') {
-                insights = await insightsHandler.getInstagramAccountInsights(account, period);
-            } else if (account.provider === 'facebook_page') {
-                insights = await insightsHandler.getPageInsights(account, period);
-            } else {
-                this.sendError(res, new Error('Unsupported platform for insights'));
-                return;
-            }
-
-            if (!insights) {
-                this.sendNotFound(res, 'Could not fetch insights for this account');
-                return;
-            }
-
-            this.sendSuccess(res, { period, ...insights });
-        } catch (error: any) {
-            this.sendError(res, error);
+          });
         }
-    };
 
-    /**
-     * GET /api/insights/page/:accountId/overview
-     * Get full page overview with insights for dashboard (supports Facebook and Instagram)
-     */
-    public getPageOverview = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-        try {
-            const { accountId } = req.params;
-            const userId = req.user?.uid;
+        this.sendSuccess(res, {
+          results: { metrics },
+          period: options.period,
+        });
+        return;
+      }
+      this.sendSuccess(res, {
+        results: { metrics: result },
+        period: options.period,
+      });
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getContentMetrics = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
 
-            if (!userId) {
-                this.sendUnauthorized(res, ERROR_MESSAGES.UNAUTHORIZED);
-                return;
-            }
+      if (!this.useCase) {
+        this.sendSuccess(res, { content: {} });
+        return;
+      }
 
-            const account = await socialAccountsRepository.findByIdAndUser(accountId, userId);
-            if (!account) {
-                this.sendNotFound(res, 'Account not found');
-                return;
-            }
+      const result = await this.useCase.getContent(userId, req.params.accountId as string);
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getMetricChart = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
 
-            let overview;
+      const { accountId } = req.params as { accountId: string };
+      const metric = req.query.metric as MetricType;
 
-            // Route based on provider
-            if (account.provider === 'instagram_business') {
-                overview = await insightsHandler.getInstagramAccountOverview(account);
-            } else if (account.provider === 'facebook_page') {
-                overview = await insightsHandler.getPageOverview(account);
-            } else {
-                this.sendError(res, new Error('Unsupported platform for insights'));
-                return;
-            }
+      if (!metric) {
+        res.status(400).json({
+          success: false,
+          error: 'Missing required parameter: metric',
+        });
+        return;
+      }
+      const sinceDate = this.parseDateParam(req.query.since as string);
+      const untilDate = this.parseDateParam(req.query.until as string);
+      const since = sinceDate ? Math.floor(sinceDate.getTime() / 1000) : undefined;
+      const until = untilDate ? Math.floor(untilDate.getTime() / 1000) : undefined;
+      const contentType = req.query.contentType as ContentType;
 
-            if (!overview) {
-                this.sendNotFound(res, 'Could not fetch page overview');
-                return;
-            }
+      if (!this.useCase) {
+        this.sendSuccess(res, { metric, chartData: [], total: 0 });
+        return;
+      }
 
-            this.sendSuccess(res, {
-                account: {
-                    id: account.id,
-                    name: account.name,
-                    provider: account.provider,
-                    avatarUrl: account.avatar
-                },
-                ...overview
-            });
-        } catch (error: any) {
-            this.sendError(res, error);
-        }
-    };
+      const result = await this.useCase.getMetricChart(userId, accountId, metric, {
+        since,
+        until,
+        contentType,
+      });
 
-    /**
-     * GET /api/insights/page/:accountId/video-analytics?period=day|week|days_28
-     * Get video analytics for a page
-     */
-    public getVideoAnalytics = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-        try {
-            const { accountId } = req.params;
-            const period = (req.query.period as 'day' | 'week' | 'days_28') || 'days_28';
-            const userId = req.user?.uid;
-
-            if (!userId) {
-                this.sendUnauthorized(res, ERROR_MESSAGES.UNAUTHORIZED);
-                return;
-            }
-
-            const account = await socialAccountsRepository.findByIdAndUser(accountId, userId);
-            if (!account) {
-                this.sendNotFound(res, 'Account not found');
-                return;
-            }
-
-            const analytics = await insightsHandler.getVideoAnalytics(account, period);
-            if (!analytics) {
-                this.sendSuccess(res, {
-                    totalViews: 0,
-                    uniqueViewers: 0,
-                    views30s: 0,
-                    completionRate: 0,
-                    message: 'No video data available'
-                });
-                return;
-            }
-
-            this.sendSuccess(res, { period, ...analytics });
-        } catch (error: any) {
-            this.sendError(res, error);
-        }
-    };
-
-    /**
-     * GET /api/insights/page/:accountId/audience-growth?period=day|week|days_28
-     * Get audience/follower growth data
-     */
-    public getAudienceGrowth = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-        try {
-            const { accountId } = req.params;
-            const period = (req.query.period as 'day' | 'week' | 'days_28') || 'days_28';
-            const userId = req.user?.uid;
-
-            if (!userId) {
-                this.sendUnauthorized(res, ERROR_MESSAGES.UNAUTHORIZED);
-                return;
-            }
-
-            const account = await socialAccountsRepository.findByIdAndUser(accountId, userId);
-            if (!account) {
-                this.sendNotFound(res, 'Account not found');
-                return;
-            }
-
-            const growth = await insightsHandler.getAudienceGrowth(account, period);
-            if (!growth) {
-                this.sendSuccess(res, {
-                    newFollowers: 0,
-                    unfollows: 0,
-                    netGrowth: 0,
-                    dailyData: [],
-                    message: 'No audience data available'
-                });
-                return;
-            }
-
-            this.sendSuccess(res, { period, ...growth });
-        } catch (error: any) {
-            this.sendError(res, error);
-        }
-    };
-
-    /**
-     * GET /api/insights/page/:accountId/post-distribution
-     * Get posts grouped by media type for pie chart
-     */
-    public getPostDistribution = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-        try {
-            const { accountId } = req.params;
-            const userId = req.user?.uid;
-
-            if (!userId) {
-                this.sendUnauthorized(res, ERROR_MESSAGES.UNAUTHORIZED);
-                return;
-            }
-
-            const account = await socialAccountsRepository.findByIdAndUser(accountId, userId);
-            if (!account) {
-                this.sendNotFound(res, 'Account not found');
-                return;
-            }
-
-            const distribution = await insightsHandler.getPostDistribution(account);
-            this.sendSuccess(res, {
-                distribution: distribution || [],
-                total: distribution?.reduce((sum: number, item: any) => sum + item.value, 0) || 0
-            });
-        } catch (error: any) {
-            this.sendError(res, error);
-        }
-    };
-
-    /**
-     * GET /api/insights/post/:postId?accountId=xxx
-     * Get extended insights for a specific post (supports Facebook and Instagram media)
-     */
-    public getPostInsights = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-        try {
-            const { postId } = req.params;
-            const { accountId } = req.query;
-            const userId = req.user?.uid;
-
-            if (!postId) {
-                this.sendBadRequest(res, 'Post ID is required');
-                return;
-            }
-
-            if (!userId) {
-                this.sendUnauthorized(res, ERROR_MESSAGES.UNAUTHORIZED);
-                return;
-            }
-
-            // Get account for access token
-            const account = await socialAccountsRepository.findByIdAndUser(accountId as string, userId);
-            if (!account) {
-                this.sendNotFound(res, 'Account not found');
-                return;
-            }
-
-            let insights;
-
-            // Route based on provider
-            if (account.provider === 'instagram_business') {
-                insights = await insightsHandler.getInstagramMediaInsights(postId, account);
-                this.sendSuccess(res, {
-                    postId,
-                    insights: insights || {
-                        reach: 0,
-                        impressions: 0,
-                        engagement: 0,
-                        saves: 0,
-                        likes: 0,
-                        comments: 0
-                    }
-                });
-            } else {
-                // Facebook
-                insights = await insightsHandler.getPostInsightsExtended(postId, account.accessToken);
-                this.sendSuccess(res, {
-                    postId,
-                    insights: insights || {
-                        views: 0,
-                        clicks: 0,
-                        clicksBreakdown: {},
-                        reactions: { like: 0, love: 0, wow: 0, haha: 0, sad: 0, angry: 0, total: 0 }
-                    }
-                });
-            }
-        } catch (error: any) {
-            this.sendError(res, error);
-        }
-    };
-
-    /**
-     * GET /api/insights/instagram/:accountId/audience
-     * Get Instagram audience demographics (requires 100+ followers)
-     */
-    public getInstagramAudienceDemographics = async (
-        req: AuthenticatedRequest,
-        res: Response
-    ): Promise<void> => {
-        try {
-            const { accountId } = req.params;
-            const userId = req.user?.uid;
-
-            if (!userId) {
-                this.sendUnauthorized(res, ERROR_MESSAGES.UNAUTHORIZED);
-                return;
-            }
-
-            const account = await socialAccountsRepository.findByIdAndUser(accountId, userId);
-            if (!account || account.provider !== 'instagram_business') {
-                this.sendNotFound(res, 'Instagram account not found');
-                return;
-            }
-
-            const demographics = await insightsHandler.getInstagramAccountInsights(account, 'days_28');
-
-            if (!demographics?.demographics) {
-                this.sendNotFound(res, 'Could not fetch audience demographics. Account may need 100+ followers.');
-                return;
-            }
-
-            this.sendSuccess(res, demographics.demographics);
-        } catch (error: any) {
-            this.sendError(res, error);
-        }
-    };
+      this.sendSuccess(res, result);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
 }
 
 export const insightsController = new InsightsController();
-
-

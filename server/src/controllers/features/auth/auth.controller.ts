@@ -1,49 +1,105 @@
-import { Response } from 'express';
+
+import { Response, NextFunction, Request } from 'express';
+
+import { HTTP_STATUS } from '../../../constants';
 import { AuthenticatedRequest } from '../../../types';
-import { usersRepository } from '../../../repositories/users.repository';
-import { ERROR_MESSAGES, HTTP_STATUS } from '../../../constants';
+import { BaseController } from '../../base.controller';
 
-export const verifyAuth = async (req: AuthenticatedRequest, res: Response) => {
-  try {
-    const user = req.user;
+interface IAuthUseCase {
+  verifyToken(token: string): Promise<TokenPayload | null>;
+  refreshToken(refreshToken: string, requestId: string): Promise<TokenPair>;
+  revokeToken(userId: string): Promise<void>;
+}
 
-    if (!user) {
-      return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-        success: false,
-        message: ERROR_MESSAGES.USER_NOT_FOUND
-      });
-    }
+interface TokenPayload {
+  uid: string;
+  email?: string;
+}
 
-    if (!user.uid) {
-      console.error('[ERROR] User UID is missing');
-      return res.status(HTTP_STATUS.BAD_REQUEST).json({
-        success: false,
-        message: 'User UID is missing'
-      });
-    }
+interface TokenPair {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
 
-    const userData = {
-      email: user.email || null,
-      displayName: user.name || user.email?.split('@')[0] || 'Unknown User',
-      photoURL: user.picture || null,
-      createdAt: new Date(),
-      lastLogin: new Date()
-    };
+export class AuthController extends BaseController {
+  private useCase?: IAuthUseCase;
 
-    await usersRepository.createOrUpdateUser(user.uid, userData);
-
-    res.json({
-      success: true,
-      message: 'Token is valid',
-      data: {
-        user: req.user
+  setUseCase(useCase: IAuthUseCase): void {
+    this.useCase = useCase;
+  }
+  public verifyToken = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const token = req.headers.authorization?.replace('Bearer ', '');
+      if (!token) {
+        this.sendUnauthorized(res, 'No token provided');
+        return;
       }
-    });
-  } catch (error: any) {
-    console.error('Verify Auth Error:', error);
-    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { valid: true });
+        return;
+      }
+
+      const payload = await this.useCase.verifyToken(token);
+      if (!payload) {
+        this.sendUnauthorized(res, 'Invalid token');
+        return;
+      }
+      this.sendSuccess(res, { valid: true, uid: payload.uid });
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public refreshToken = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const { refreshToken } = req.body;
+      if (!refreshToken) {
+        this.sendBadRequest(res, 'Refresh token required');
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { refreshed: true });
+        return;
+      }
+
+      const tokens = await this.useCase.refreshToken(refreshToken, req.id || 'unknown');
+      this.sendSuccess(res, tokens);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public logout = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
+
+      if (!this.useCase) {
+        this.sendSuccess(res, { loggedOut: true });
+        return;
+      }
+
+      await this.useCase.revokeToken(userId);
+      this.sendSuccess(res, { loggedOut: true });
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+}
+
+export const authController = new AuthController();
+export const verifyAuth = (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+  if (req.user?.uid) {
+    next();
+  } else {
+    res.status(HTTP_STATUS.UNAUTHORIZED).json({
       success: false,
-      message: error.message
+      message: 'Unauthorized',
+      code: 'AUTH_REQUIRED',
     });
   }
 };

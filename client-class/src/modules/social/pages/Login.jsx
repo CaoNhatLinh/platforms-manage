@@ -1,59 +1,63 @@
 import React from "react";
-import { HiGlobeAlt } from "react-icons/hi2";
+
 import { FaSpinner } from "react-icons/fa";
+import { HiGlobeAlt } from "react-icons/hi2";
+
 import {
-  loginWithGoogle,
   handleRedirectResult,
-} from "@/modules/social/features/auth/services/authService";
-import { withRouter } from "@/shared/hoc";
-import { logError } from "@/shared/utils/logger";
+  loginWithGoogle,
+} from "../services/authService";
+import { withRouter } from "../hoc";
+import { logError } from "../utils/logger";
 
 class Login extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      loading: null,
+      isLoading: null,
       error: null,
-      redirectToReferrer: false,
     };
   }
 
   async componentDidMount() {
-    this.setState({ loading: "google" });
+    this.setState({ isLoading: "google" });
     try {
       const user = await handleRedirectResult();
       if (user) {
         this.props.navigate("/accounts");
-      } else {
-        // No redirect result
       }
     } catch (err) {
       logError("[Login] Redirect result error", err);
     } finally {
-      this.setState({ loading: null });
+      this.setState({ isLoading: null });
     }
   }
 
   handleLogin = async (useRedirect = false) => {
-    // handleLogin called
-    this.setState({ loading: "google", error: null });
+    this.setState({ isLoading: "google", error: null });
     try {
       const user = await loginWithGoogle(useRedirect);
       if (user) {
         this.props.navigate("/accounts");
-      } else {
-        // Redirecting to Google...
       }
     } catch (err) {
       logError("[Login] Login error", err);
       this.setState({
         error: err.message || "Login failed. Please try again.",
       });
-      this.setState({ loading: null });
+      this.setState({ isLoading: null });
     }
   };
+  handleLoginPopup = () => {
+    this.handleLogin(false);
+  };
+
+  handleLoginRedirect = () => {
+    this.handleLogin(true);
+  };
+
   render() {
-    const { loading, error } = this.state;
+    const { isLoading, error } = this.state;
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-md w-full space-y-8">
@@ -77,11 +81,11 @@ class Login extends React.Component {
             )}
             <div className="space-y-4">
               <button
-                onClick={() => this.handleLogin(false)}
-                disabled={!!loading}
+                onClick={this.handleLoginPopup}
+                disabled={!!isLoading}
                 className="w-full flex justify-center py-3 px-4 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading === "google" ? (
+                {isLoading === "google" ? (
                   <FaSpinner className="w-5 h-5 animate-spin mr-2" />
                 ) : (
                   <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
@@ -103,14 +107,14 @@ class Login extends React.Component {
                     />
                   </svg>
                 )}
-                {loading === "google"
+                {isLoading === "google"
                   ? "Connecting..."
                   : "Continue with Google (Popup)"}
               </button>
 
               <button
-                onClick={() => this.handleLogin(true)}
-                disabled={!!loading}
+                onClick={this.handleLoginRedirect}
+                disabled={!!isLoading}
                 className="w-full flex justify-center py-2 px-4 border border-blue-300 rounded-lg text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Or use Redirect Method (if popup blocked)
@@ -122,5 +126,7 @@ class Login extends React.Component {
     );
   }
 }
+
 const LoginWithContext = withRouter(Login);
+
 export default LoginWithContext;

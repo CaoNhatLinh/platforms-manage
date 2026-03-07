@@ -2,7 +2,7 @@
  * Tests for shared utility functions
  */
 import { describe, it, expect } from 'vitest';
-import { formatErrorMessage, handleError } from '@/shared/utils/errorHandler';
+import { formatErrorMessage, handleError } from '../modules/social/utils/errorHandler';
 
 describe('errorHandler', () => {
   describe('formatErrorMessage', () => {

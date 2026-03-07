@@ -120,7 +120,21 @@ Thumbs.db
 # Temporary folders
 tmp/
 temp/
+tmpclaude*
 
 # Uploads (if not to be committed)
 uploads/
-client_secret_610210992644-lc2dv7oavmc0akobrv1kjmp6865se23c.apps.googleusercontent.com.json
+
+# Secrets - NEVER commit these
+client_secret_*.json
+*.pem
+*.key
+*.p12
+serviceAccountKey*.json
+
+# Debug artifacts
+create_error.json
+*.debug.json
+
+# Docker
+docker-compose.override.yml

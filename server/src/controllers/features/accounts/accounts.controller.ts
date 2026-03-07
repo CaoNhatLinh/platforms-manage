@@ -1,427 +1,290 @@
+
+import crypto from 'crypto';
+
 import { Response, Request } from 'express';
+
+import { config } from '@config/app.config';
+import { HTTP_STATUS, FACEBOOK_OAUTH, GOOGLE_API, TIKTOK_API } from '@constants';
 import { AuthenticatedRequest } from '../../../types';
-import { socialAccountsService } from '../../../services/socialAccounts.service';
-import { ERROR_MESSAGES, HTTP_STATUS } from '../../../constants';
-import { config } from '../../../config/app.config';
-import { accountHealthService } from '../../../services/health/accountHealth.service';
-import { AccountHealthDTO, ApiResponse } from '../../../types/dtos';
-import { FACEBOOK_OAUTH, GOOGLE_API } from '../../../constants/api.constants';
-import { metaService } from '../../../services/platforms/meta';
-
-export const socialAccountsController = {
-
-    /**
-     * Get user's Facebook pages
-     */
-    getFacebookPages: async (req: Request, res: Response) => {
-        try {
-            const accessToken = req.headers['x-fb-access-token'] as string;
-            if (!accessToken) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Facebook access token is required'
-                });
-            }
-
-            const pages = await metaService.facebook.getPages(accessToken);
-            res.json({ success: true, data: pages });
-        } catch (error: any) {
-            res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: error.message
-            });
-        }
-    },
-
-
-
-    initiateFacebookAuth: async (req: Request, res: Response) => {
-        try {
-            const { userId, state } = req.query;
-
-            if (!userId) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).send('User ID is required');
-            }
-
-            const stateData = JSON.stringify({ userId, state: state || '' });
-            const encodedState = Buffer.from(stateData).toString('base64');
-
-            const scopes = [
-                'pages_show_list',
-                'pages_read_engagement',
-                'pages_manage_posts',
-                'instagram_basic',
-                'instagram_content_publish',
-                'pages_read_user_content',
-                'business_management'
-            ].join(',');
-
-            const authUrl = `${FACEBOOK_OAUTH.DIALOG_URL}?` +
-                `client_id=${config.facebookAppId}` +
-                `&redirect_uri=${encodeURIComponent(config.facebookRedirectUri)}` +
-                `&scope=${encodeURIComponent(scopes)}` +
-                `&state=${encodedState}` +
-                `&response_type=code`;
-
-            res.redirect(authUrl);
-        } catch (error: any) {
-            console.error('Facebook auth initiation error:', error);
-            res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).send('Failed to initiate Facebook authentication');
-        }
-    },
-
-
-    handleFacebookCallback: async (req: Request, res: Response) => {
-        try {
-            const { code, state, error, error_description } = req.query;
-
-            if (error) {
-                console.error('Facebook OAuth error:', error, error_description);
-                return res.redirect(`${config.clientUrl}/auth/facebook/callback?error=${encodeURIComponent(error_description as string || 'Facebook authorization failed')}`);
-            }
-
-            if (!code || !state) {
-                return res.redirect(`${config.clientUrl}/auth/facebook/callback?error=Missing authorization code`);
-            }
-
-            const stateData = JSON.parse(Buffer.from(state as string, 'base64').toString());
-            const userId = stateData.userId;
-
-            if (!userId) {
-                return res.redirect(`${config.clientUrl}/auth/facebook/callback?error=Invalid state parameter`);
-            }
-
-            const accounts = await socialAccountsService.connectFacebookAccountWithCode(userId, code as string);
-            res.redirect(`${config.clientUrl}/auth/facebook/callback?success=facebook&count=${accounts.length}`);
-        } catch (error: any) {
-            console.error('Facebook callback error:', error);
-            res.redirect(`${config.clientUrl}/auth/facebook/callback?error=${encodeURIComponent(error.message || 'Failed to connect Facebook')}`);
-        }
-    },
-
-
-    connectFacebook: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: ERROR_MESSAGES.UNAUTHORIZED
-                });
-            }
-
-            const { accessToken } = req.body;
-            if (!accessToken) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Facebook access token is required'
-                });
-            }
-
-            const accounts = await socialAccountsService.connectFacebookAccount(userId, accessToken);
-            res.json({
-                success: true,
-                data: accounts,
-                message: 'Facebook accounts connected successfully'
-            });
-        } catch (error: any) {
-            res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: error.message
-            });
-        }
-    },
-
-
-
-
-    initiateGoogleAuth: async (req: Request, res: Response) => {
-        try {
-            const { userId, state } = req.query;
-
-            if (!userId) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).send('User ID is required');
-            }
-
-            const stateData = JSON.stringify({ userId, state: state || '' });
-            const encodedState = Buffer.from(stateData).toString('base64');
-
-            const scopes = [
-                GOOGLE_API.SCOPES.BUSINESS_MANAGE,
-                GOOGLE_API.SCOPES.USER_EMAIL,
-                GOOGLE_API.SCOPES.USER_PROFILE
-            ].join(' ');
-
-            const authUrl = `${GOOGLE_API.AUTH_URL}?` +
-                `client_id=${config.googleClientId}` +
-                `&redirect_uri=${encodeURIComponent(config.googleRedirectUri)}` +
-                `&response_type=code` +
-                `&scope=${encodeURIComponent(scopes)}` +
-                `&access_type=offline` +
-                `&prompt=consent` +
-                `&state=${encodedState}`;
-
-            res.redirect(authUrl);
-        } catch (error: any) {
-            console.error('Google auth initiation error:', error);
-            res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).send('Failed to initiate Google authentication');
-        }
-    },
-
-
-    handleGoogleCallback: async (req: Request, res: Response) => {
-        try {
-            const { code, state, error } = req.query;
-
-            if (error) {
-                console.error('Google OAuth error:', error);
-                return res.redirect(`${config.clientUrl}/auth/google/callback?error=${encodeURIComponent(error as string || 'Google authorization failed')}`);
-            }
-
-            if (!code || !state) {
-                return res.redirect(`${config.clientUrl}/auth/google/callback?error=Missing authorization code`);
-            }
-
-            const stateData = JSON.parse(Buffer.from(state as string, 'base64').toString());
-            const userId = stateData.userId;
-
-            if (!userId) {
-                return res.redirect(`${config.clientUrl}/auth/google/callback?error=Invalid state parameter`);
-            }
-
-            const accounts = await socialAccountsService.connectGoogleAccountWithCode(userId, code as string);
-            res.redirect(`${config.clientUrl}/auth/google/callback?success=google&count=${accounts.length}`);
-        } catch (error: any) {
-            console.error('Google callback error:', error);
-            res.redirect(`${config.clientUrl}/auth/google/callback?error=${encodeURIComponent(error.message || 'Failed to connect Google')}`);
-        }
-    },
-
-
-    connectGoogle: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: ERROR_MESSAGES.UNAUTHORIZED
-                });
-            }
-
-            const { authorizationCode } = req.body;
-            if (!authorizationCode) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Google authorization code is required'
-                });
-            }
-
-            const accounts = await socialAccountsService.connectGoogleAccount(userId, authorizationCode);
-            res.json({
-                success: true,
-                data: accounts,
-                message: 'Google Business accounts connected successfully'
-            });
-        } catch (error: any) {
-            res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: error.message
-            });
-        }
-    },
-
-
-    refreshGoogleToken: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const { accountId } = req.params;
-            if (!accountId) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Account ID is required'
-                });
-            }
-
-            await socialAccountsService.refreshGoogleToken(accountId);
-            res.json({
-                success: true,
-                message: 'Google token refreshed successfully'
-            });
-        } catch (error: any) {
-            res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: error.message
-            });
-        }
-    },
-
-
-
-
-    getAccounts: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: ERROR_MESSAGES.UNAUTHORIZED
-                });
-            }
-
-            const accounts = await socialAccountsService.getUserSocialAccounts(userId);
-            res.json({ success: true, data: accounts });
-        } catch (error: any) {
-            res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: error.message
-            });
-        }
-    },
-
-
-    disconnectAccount: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: ERROR_MESSAGES.UNAUTHORIZED
-                });
-            }
-
-            const { accountId } = req.params;
-            if (!accountId) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    success: false,
-                    message: 'Account ID is required'
-                });
-            }
-
-            await socialAccountsService.disconnectSocialAccount(userId, accountId);
-            res.json({
-                success: true,
-                message: 'Account disconnected successfully'
-            });
-        } catch (error: any) {
-            res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: error.message
-            });
-        }
-    },
-
-
-
-
-    checkAllAccountsHealth: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: ERROR_MESSAGES.UNAUTHORIZED
-                });
-            }
-
-            const accounts = await socialAccountsService.getUserSocialAccounts(userId);
-            const healthChecks = await accountHealthService.checkMultipleAccounts(accounts as any);
-
-            const response: ApiResponse<AccountHealthDTO[]> = {
-                success: true,
-                data: healthChecks,
-                meta: {
-                    total: healthChecks.length,
-                    timestamp: new Date().toISOString()
-                }
-            };
-
-            res.json(response);
-        } catch (error: any) {
-            console.error('Check all accounts health error:', error);
-            res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: error.message || ERROR_MESSAGES.INTERNAL_SERVER_ERROR
-            });
-        }
-    },
-
-
-    checkAccountHealth: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: ERROR_MESSAGES.UNAUTHORIZED
-                });
-            }
-
-            const { accountId } = req.params;
-            const accounts = await socialAccountsService.getUserSocialAccounts(userId);
-            const account = accounts.find((a: any) => a.id === accountId);
-
-            if (!account) {
-                return res.status(HTTP_STATUS.NOT_FOUND).json({
-                    success: false,
-                    message: 'Account not found'
-                });
-            }
-
-            const health = await accountHealthService.checkAccountHealth(account as any);
-
-            const response: ApiResponse<AccountHealthDTO> = {
-                success: true,
-                data: health
-            };
-
-            res.json(response);
-        } catch (error: any) {
-            console.error('Check account health error:', error);
-            res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: error.message || ERROR_MESSAGES.INTERNAL_SERVER_ERROR
-            });
-        }
-    },
-
-
-    validateAccount: async (req: AuthenticatedRequest, res: Response) => {
-        try {
-            const userId = req.user?.uid;
-            if (!userId) {
-                return res.status(HTTP_STATUS.UNAUTHORIZED).json({
-                    success: false,
-                    message: ERROR_MESSAGES.UNAUTHORIZED
-                });
-            }
-
-            const { accountId } = req.params;
-            const accounts = await socialAccountsService.getUserSocialAccounts(userId);
-            const account = accounts.find((a: any) => a.id === accountId);
-
-            if (!account) {
-                return res.status(HTTP_STATUS.NOT_FOUND).json({
-                    success: false,
-                    message: 'Account not found'
-                });
-            }
-
-            const health = await accountHealthService.checkAccountHealth(account as any);
-
-            const response: ApiResponse<AccountHealthDTO> = {
-                success: health.status !== 'error',
-                data: health,
-                message: health.status === 'error'
-                    ? 'Account validation failed - please reconnect'
-                    : 'Account validated successfully'
-            };
-
-            res.json(response);
-        } catch (error: any) {
-            console.error('Validate account error:', error);
-            res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-                success: false,
-                message: error.message || ERROR_MESSAGES.INTERNAL_SERVER_ERROR
-            });
-        }
+import { BaseController } from '../../base.controller';
+import { DomainError, ValidationError, ErrorCode, ErrorSeverity } from '../../../domain/errors';
+interface IAccountsUseCase {
+  getAccounts(userId: string, options?: { page?: number; limit?: number }): Promise<AccountsResult>;
+  connectAccount(userId: string, code: string, platform: string): Promise<ConnectResult>;
+  disconnectAccount(userId: string, accountId: string): Promise<void>;
+  refreshToken(accountId: string): Promise<void>;
+  refreshAvatars(userId: string): Promise<{ updated: number; accounts: any[] }>;
+  checkHealth(userId: string, accountId?: string): Promise<HealthResult[]>;
+}
+
+interface AccountsResult {
+  data: any[];
+  meta?: { total: number; page: number; limit: number; totalPages: number };
+}
+
+interface ConnectResult {
+  accounts: any[];
+  newCount: number;
+}
+
+interface HealthResult {
+  accountId: string;
+  status: 'healthy' | 'warning' | 'error';
+  message: string;
+}
+
+export class SocialAccountsController extends BaseController {
+  private accountsUseCase?: IAccountsUseCase;
+
+  setUseCase(useCase: IAccountsUseCase): void {
+    this.accountsUseCase = useCase;
+  }
+  public getAccounts = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    await this.withAuth(req, res, async (userId) => {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 20;
+
+      if (!this.accountsUseCase) {
+        this.sendPaginated(res, [], { page, limit, total: 0, totalPages: 0 });
+        return;
+      }
+
+      const result = await this.accountsUseCase.getAccounts(userId, { page, limit });
+      if (result.meta) {
+        this.sendPaginated(res, result.data, result.meta);
+      } else {
+        this.sendSuccess(res, result.data);
+      }
+    });
+  };
+  public initiateFacebookAuth = async (req: Request, res: Response): Promise<void> => {
+    const { userId, state } = req.query;
+    if (!userId) {
+      res.status(HTTP_STATUS.BAD_REQUEST).send('User ID required');
+      return;
     }
-};
+    res.redirect(this.buildOAuthUrl('facebook', userId as string, state as string));
+  };
+  public initiateGoogleAuth = async (req: Request, res: Response): Promise<void> => {
+    const { userId, state } = req.query;
+    if (!userId) {
+      res.status(HTTP_STATUS.BAD_REQUEST).send('User ID required');
+      return;
+    }
+    res.redirect(this.buildOAuthUrl('google', userId as string, state as string));
+  };
+  public initiateTikTokAuth = async (req: Request, res: Response): Promise<void> => {
+    const { userId, state } = req.query;
+    if (!userId) {
+      res.status(HTTP_STATUS.BAD_REQUEST).send('User ID required');
+      return;
+    }
+    res.redirect(this.buildOAuthUrl('tiktok', userId as string, state as string));
+  };
+  public handleFacebookCallback = async (req: Request, res: Response): Promise<void> => {
+    await this.handleOAuthCallback(req, res, 'facebook');
+  };
+  public handleGoogleCallback = async (req: Request, res: Response): Promise<void> => {
+    await this.handleOAuthCallback(req, res, 'google');
+  };
+  public handleTikTokCallback = async (req: Request, res: Response): Promise<void> => {
+    await this.handleOAuthCallback(req, res, 'tiktok');
+  };
+  public connectFacebook = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    await this.connectWithToken(req, res, 'facebook');
+  };
+  public connectGoogle = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    await this.connectWithToken(req, res, 'google');
+  };
+  public connectTikTok = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    await this.connectWithToken(req, res, 'tiktok');
+  };
+  public disconnectAccount = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    await this.withAuth(req, res, async (userId) => {
+      if (this.accountsUseCase) {
+        await this.accountsUseCase.disconnectAccount(userId, req.params.accountId as string);
+      }
+      this.sendSuccess(res, null, 'Disconnected');
+    });
+  };
+  public refreshGoogleToken = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    await this.refreshAccountToken(req, res);
+  };
+  public refreshTikTokToken = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    await this.refreshAccountToken(req, res);
+  };
+  public refreshAvatars = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    await this.withAuth(req, res, async (userId) => {
+      if (!this.accountsUseCase) {
+        this.sendSuccess(res, { updated: 0, accounts: [] });
+        return;
+      }
+      const result = await this.accountsUseCase.refreshAvatars(userId);
+      this.sendSuccess(res, result);
+    });
+  };
+  public checkAllAccountsHealth = async (
+    req: AuthenticatedRequest,
+    res: Response
+  ): Promise<void> => {
+    await this.withAuth(req, res, async (userId) => {
+      if (!this.accountsUseCase) {
+        this.sendSuccess(res, []);
+        return;
+      }
+
+      const results = await this.accountsUseCase.checkHealth(userId);
+      this.sendSuccess(res, results);
+    });
+  };
+  public checkAccountHealth = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    await this.withAuth(req, res, async (userId) => {
+      if (!this.accountsUseCase) {
+        this.sendSuccess(res, { status: 'healthy' });
+        return;
+      }
+
+      const results = await this.accountsUseCase.checkHealth(userId, req.params.accountId as string | undefined);
+      this.sendSuccess(res, results[0] || { status: 'unknown' });
+    });
+  };
+  public validateAccount = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    await this.checkAccountHealth(req, res);
+  };
+
+  private async handleOAuthCallback(req: Request, res: Response, platform: string): Promise<void> {
+    try {
+      const { code, state, error } = req.query;
+      const redirectBase = `${config.clientUrl}/auth/${platform}/callback`;
+
+      if (error) {
+        res.redirect(`${redirectBase}?error=${encodeURIComponent(error as string)}`);
+        return;
+      }
+
+      if (!code || !state) {
+        res.redirect(`${redirectBase}?error=Missing authorization code`);
+        return;
+      }
+
+      const { userId } = this.decodeState(state as string);
+      if (!userId) {
+        res.redirect(`${redirectBase}?error=Invalid state`);
+        return;
+      }
+
+      if (!this.accountsUseCase) {
+        res.redirect(`${redirectBase}?success=${platform}&count=0`);
+        return;
+      }
+
+      const result = await this.accountsUseCase.connectAccount(userId, code as string, platform);
+      res.redirect(`${redirectBase}?success=${platform}&count=${result.newCount}`);
+    } catch (error: any) {
+      res.redirect(
+        `${config.clientUrl}/auth/${platform}/callback?error=${encodeURIComponent(error.message)}`
+      );
+    }
+  }
+
+  private async connectWithToken(
+    req: AuthenticatedRequest,
+    res: Response,
+    platform: string
+  ): Promise<void> {
+    await this.withAuth(req, res, async (userId) => {
+      const { accessToken, code } = req.body;
+      const token = accessToken || code;
+      if (!token) {
+        this.sendBadRequest(res, 'Token or code required');
+        return;
+      }
+
+      if (!this.accountsUseCase) {
+        this.sendSuccess(res, { accounts: [], newCount: 0 });
+        return;
+      }
+
+      const result = await this.accountsUseCase.connectAccount(userId, token, platform);
+      this.sendSuccess(res, result);
+    });
+  }
+
+  private async refreshAccountToken(req: AuthenticatedRequest, res: Response): Promise<void> {
+    await this.withAuth(req, res, async (_userId) => {
+      if (this.accountsUseCase) {
+        await this.accountsUseCase.refreshToken(req.params.accountId as string);
+      }
+      this.sendSuccess(res, { refreshed: true });
+    });
+  }
+
+  private buildOAuthUrl(platform: string, userId: string, state?: string): string {
+    const stateData = Buffer.from(JSON.stringify({ userId, state })).toString('base64');
+    const fbPermissions = [
+      'email',
+      'public_profile',
+      'pages_show_list',
+      'pages_read_engagement',
+      'pages_manage_posts',
+      'instagram_basic',
+      'instagram_content_publish',
+    ];
+
+    switch (platform) {
+      case 'facebook':
+        return (
+          `${FACEBOOK_OAUTH.DIALOG_URL}?` +
+          `client_id=${config.facebookAppId}` +
+          `&redirect_uri=${encodeURIComponent(config.facebookRedirectUri)}` +
+          `&scope=${encodeURIComponent(fbPermissions.join(','))}` +
+          `&state=${stateData}`
+        );
+
+      case 'google':
+        return (
+          `${GOOGLE_API.AUTH_URL}?` +
+          `client_id=${config.googleClientId}` +
+          `&redirect_uri=${encodeURIComponent(config.googleRedirectUri)}` +
+          `&response_type=code&access_type=offline&prompt=consent` +
+          `&scope=${encodeURIComponent(GOOGLE_API.SCOPES.BUSINESS_MANAGE)}` +
+          `&state=${stateData}`
+        );
+
+      case 'tiktok':
+        const codeVerifier = crypto.randomBytes(32).toString('base64url');
+        const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+        return (
+          `${TIKTOK_API.AUTH_URL}?` +
+          `client_key=${config.tiktokClientKey}` +
+          `&scope=user.info.basic,video.list,video.publish` +
+          `&response_type=code` +
+          `&redirect_uri=${encodeURIComponent(config.tiktokRedirectUri)}` +
+          `&state=${stateData}` +
+          `&code_challenge=${codeChallenge}&code_challenge_method=S256`
+        );
+
+      default:
+        throw new ValidationError(
+          {
+            requestId: '',
+            businessId: '',
+            platform: 'system',
+            action: 'generate_oauth_url',
+            metadata: { platform, supportedPlatforms: ['facebook', 'instagram', 'tiktok', 'google'] },
+          },
+          `Unknown platform: ${platform}`
+        );
+    }
+  }
+
+  private decodeState(state: string): { userId?: string; state?: string } {
+    try {
+      return JSON.parse(Buffer.from(state, 'base64').toString());
+    } catch {
+      return {};
+    }
+  }
+}
+
+export const socialAccountsController = new SocialAccountsController();

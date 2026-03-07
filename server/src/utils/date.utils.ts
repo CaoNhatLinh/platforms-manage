@@ -1,96 +1,86 @@
-/**
- * Date Utilities
- * Common date manipulation functions
- */
-
-/**
- * Get start of day (00:00:00.000)
- */
+const TIME_CONSTANTS = {
+  HOURS_PER_DAY: 24,
+  MINUTES_PER_HOUR: 60,
+  SECONDS_PER_MINUTE: 60,
+  MILLISECONDS_PER_SECOND: 1000,
+  END_OF_DAY_HOURS: 23,
+  END_OF_DAY_MINUTES: 59,
+  END_OF_DAY_SECONDS: 59,
+  END_OF_DAY_MILLISECONDS: 999,
+} as const;
 export const getStartOfDay = (date: Date): Date => {
-    const result = new Date(date);
-    result.setHours(0, 0, 0, 0);
-    return result;
+  const result = new Date(date);
+  result.setHours(0, 0, 0, 0);
+  return result;
 };
-
-/**
- * Get end of day (23:59:59.999)
- */
 export const getEndOfDay = (date: Date): Date => {
-    const result = new Date(date);
-    result.setHours(23, 59, 59, 999);
-    return result;
+  const result = new Date(date);
+  result.setHours(
+    TIME_CONSTANTS.END_OF_DAY_HOURS,
+    TIME_CONSTANTS.END_OF_DAY_MINUTES,
+    TIME_CONSTANTS.END_OF_DAY_SECONDS,
+    TIME_CONSTANTS.END_OF_DAY_MILLISECONDS
+  );
+  return result;
 };
-
-/**
- * Get start of month
- */
 export const getStartOfMonth = (date: Date): Date => {
-    return new Date(date.getFullYear(), date.getMonth(), 1, 0, 0, 0, 0);
+  return new Date(date.getFullYear(), date.getMonth(), 1, 0, 0, 0, 0);
 };
-
-/**
- * Get end of month
- */
 export const getEndOfMonth = (date: Date): Date => {
-    return new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
+  return new Date(
+    date.getFullYear(),
+    date.getMonth() + 1,
+    0,
+    TIME_CONSTANTS.END_OF_DAY_HOURS,
+    TIME_CONSTANTS.END_OF_DAY_MINUTES,
+    TIME_CONSTANTS.END_OF_DAY_SECONDS,
+    TIME_CONSTANTS.END_OF_DAY_MILLISECONDS
+  );
 };
-
-/**
- * Check if date is in range
- */
 export const isDateInRange = (date: Date, start?: Date, end?: Date): boolean => {
-    const timestamp = date.getTime();
-    if (start && timestamp < start.getTime()) return false;
-    if (end && timestamp > end.getTime()) return false;
-    return true;
+  const timestamp = date.getTime();
+  return (
+    !(start !== undefined && timestamp < start.getTime()) &&
+    !(end !== undefined && timestamp > end.getTime())
+  );
 };
-
-/**
- * Format date to ISO string (YYYY-MM-DD)
- */
 export const formatDateISO = (date: Date): string => {
-    return date.toISOString().split('T')[0];
+  return date.toISOString().split('T')[0];
 };
-
-/**
- * Parse date from various formats
- */
 export const parseDate = (value: string | Date | number): Date => {
-    if (value instanceof Date) return value;
-    if (typeof value === 'number') return new Date(value);
+  if (value instanceof Date) {
+    return value;
+  }
+  if (typeof value === 'number') {
     return new Date(value);
+  }
+  return new Date(value);
 };
-
-/**
- * Get relative time string (e.g., "2 hours ago")
- */
 export const getRelativeTime = (date: Date): string => {
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffSecs = Math.floor(diffMs / 1000);
-    const diffMins = Math.floor(diffSecs / 60);
-    const diffHours = Math.floor(diffMins / 60);
-    const diffDays = Math.floor(diffHours / 24);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffSecs = Math.floor(diffMs / TIME_CONSTANTS.MILLISECONDS_PER_SECOND);
+  const diffMins = Math.floor(diffSecs / TIME_CONSTANTS.SECONDS_PER_MINUTE);
+  const diffHours = Math.floor(diffMins / TIME_CONSTANTS.MINUTES_PER_HOUR);
+  const diffDays = Math.floor(diffHours / TIME_CONSTANTS.HOURS_PER_DAY);
 
-    if (diffDays > 0) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
-    if (diffHours > 0) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-    if (diffMins > 0) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
-    return 'just now';
+  if (diffDays > 0) {
+    return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+  }
+  if (diffHours > 0) {
+    return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+  }
+  if (diffMins > 0) {
+    return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
+  }
+  return 'just now';
 };
-
-/**
- * Check if date is today
- */
 export const isToday = (date: Date): boolean => {
-    const today = new Date();
-    return date.toDateString() === today.toDateString();
+  const today = new Date();
+  return date.toDateString() === today.toDateString();
 };
-
-/**
- * Add days to date
- */
 export const addDays = (date: Date, days: number): Date => {
-    const result = new Date(date);
-    result.setDate(result.getDate() + days);
-    return result;
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
 };

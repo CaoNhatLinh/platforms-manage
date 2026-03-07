@@ -1,58 +1,39 @@
-/**
- * Approval Page
- *
- * Full approval management page.
- *
- * Features:
- * - Filter by approval status
- * - Post list with quick actions (approve, reject, revision)
- * - Bulk actions
- * - Full review panel with embedded chat
- * - Real-time updates via Socket.IO
- * - Unread counts per post
- * - Performance dashboard
- * - Notification center
- *
- * Class component with HOCs — matches PostManagement.jsx pattern.
- */
-
 import React, { Component } from "react";
-import { withRouter, withUser } from "@/shared/hoc";
-import { logError, logInfo } from "@/shared/utils/logger";
-import { approvalService } from "@/shared/services/approvalService";
-import { postsService } from "@/shared/services/postsService";
-import { socketService } from "@/shared/services/socketService";
-import { toast } from "react-hot-toast";
 
+import { toast } from "react-hot-toast";
 import {
-  Stack,
-  Button,
-  EmptyState,
-  LoadingSpinner,
-  Section,
-  ConfirmationModal,
-} from "@/shared/components/ui";
-import { SearchInput } from "@/shared/components/Filter";
-import UnreadBadge from "@/shared/components/ui/UnreadBadge";
-import PerformanceDashboard from "@/shared/components/ui/PerformanceDashboard";
-import * as accountsService from "@/shared/services/accountsService";
-import {
-  HiShieldCheck,
-  HiClock,
-  HiCheckCircle,
-  HiXCircle,
   HiArrowPath,
-  HiInboxStack,
+  HiCheckCircle,
   HiChartBar,
-  HiBell,
-  HiXMark,
+  HiInboxStack,
+  HiShieldCheck,
+  HiXCircle,
 } from "react-icons/hi2";
 
-import ApprovalFilterBar from "../features/approval/components/ApprovalFilterBar";
-import ApprovalPostCard from "../features/approval/components/ApprovalPostCard";
-import ApprovalReviewPanel from "../features/approval/components/ApprovalReviewPanel";
-import ReviewModal from "../features/approval/components/ReviewModal";
-import Composer from "../features/posts/components/Composer";
+import { SearchInput } from "../components/shared/filter";
+import {
+  Button,
+  ConfirmationModal,
+  EmptyState,
+  LoadingSpinner,
+} from "../components/shared/ui";
+import {
+  ApprovalFilterBar,
+  ApprovalPostCard,
+  ApprovalReviewPanel,
+  PerformanceDashboard,
+  ReviewModal,
+} from "../components/approval";
+import { UnreadBadge } from "../components/shared/badges";
+import { Composer } from "../components/content/composer";
+import { withRouter, withUser } from "../hoc";
+import * as accountsService from "../services/accountService";
+import { approvalService } from "../services/approvalService";
+import { postsService } from "../services/postsService";
+import { socketService } from "../services/socketService";
+import { logError, logInfo } from "../utils/logger";
+
+const DEFAULT_APPROVAL_LIMIT = 50;
 
 class Approval extends Component {
   constructor(props) {
@@ -66,32 +47,27 @@ class Approval extends Component {
       search: "",
       selectedIds: new Set(),
 
-      // Full review panel (replaces chat-only slide-in)
       reviewPanelPost: null,
       reviewPanelAccounts: [],
 
-      // Bulk review modal
       reviewModalOpen: false,
       reviewAction: null,
       reviewPostIds: [],
 
-      limit: 50,
+      limit: DEFAULT_APPROVAL_LIMIT,
       offset: 0,
       hasMore: false,
 
-      // Enhanced features
-      unreadCounts: {}, // postId -> unread count
+      unreadCounts: {},
       showDashboard: false,
       showNotifications: false,
       notifications: [],
       dashboardData: null,
 
-      // Edit workflow
       editingPost: null,
       showEditModal: false,
       socialAccounts: [],
 
-      // Delete workflow
       confirmingDeletePost: null,
     };
 
@@ -108,8 +84,6 @@ class Approval extends Component {
   componentWillUnmount() {
     this.cleanupSocketListeners();
   }
-
-  // ─── Socket.IO ───────────────────────────────────────────
 
   setupSocketListeners = () => {
     const unsub1 = socketService.onApprovalSubmitted((data) => {
@@ -144,8 +118,6 @@ class Approval extends Component {
     this.socketUnsubs.forEach((fn) => typeof fn === "function" && fn());
     this.socketUnsubs = [];
   };
-
-  // ─── Data Loading ────────────────────────────────────────
 
   loadSocialAccounts = async () => {
     try {
@@ -241,8 +213,6 @@ class Approval extends Component {
     }
   };
 
-  // ─── Filter / Search ─────────────────────────────────────
-
   handleFilterChange = (filter) => {
     this.setState({ activeFilter: filter, offset: 0 }, this.loadPosts);
   };
@@ -250,8 +220,6 @@ class Approval extends Component {
   handleSearchChange = (e) => {
     this.setState({ search: e.target.value });
   };
-
-  // ─── Selection ───────────────────────────────────────────
 
   handleSelectPost = (postId) => {
     this.setState((prev) => {
@@ -269,10 +237,7 @@ class Approval extends Component {
     });
   };
 
-  // ─── Review Actions ──────────────────────────────────────
-
   handleQuickReview = (postId, action) => {
-    // Quick actions from the card → open bulk modal for confirmation
     this.setState({
       reviewModalOpen: true,
       reviewAction: action,
@@ -289,6 +254,12 @@ class Approval extends Component {
       reviewPostIds: Array.from(selectedIds),
     });
   };
+
+  handleBulkApprove = () => this.handleBulkAction("approve");
+
+  handleBulkRequestRevision = () => this.handleBulkAction("request_revision");
+
+  handleBulkReject = () => this.handleBulkAction("reject");
 
   handleReviewSubmit = async (data) => {
     try {
@@ -315,8 +286,6 @@ class Approval extends Component {
     }
   };
 
-  // ─── View Post → Full Review Panel ───────────────────────
-
   handleViewPost = (post) => {
     const item = this.state.posts.find((p) => p.post.id === post.id);
     this.setState({
@@ -331,14 +300,13 @@ class Approval extends Component {
   };
 
   handleEditPost = (post) => {
-    // Find the full item for accounts if needed
     const item = this.state.posts.find((p) => p.post.id === post.id);
     const fullPost = item?.post || post;
 
     this.setState({
       editingPost: fullPost,
       showEditModal: true,
-      reviewPanelPost: null, // Close review panel if open
+      reviewPanelPost: null,
     });
   };
 
@@ -352,8 +320,29 @@ class Approval extends Component {
   handleDeletePost = (post) => {
     this.setState({
       confirmingDeletePost: post,
-      reviewPanelPost: null, // Close review panel to show confirmation modal clearly
+      reviewPanelPost: null,
     });
+  };
+
+  handleCancelDelete = () => {
+    this.setState({ confirmingDeletePost: null });
+  };
+
+  handleCloseReviewModal = () => {
+    this.setState({
+      reviewModalOpen: false,
+      reviewAction: null,
+      reviewPostIds: [],
+    });
+  };
+
+  handleCloseDashboard = () => {
+    this.setState({ showDashboard: false });
+  };
+
+  handlePostCreated = () => {
+    this.handleCloseEditModal();
+    this.loadPosts();
   };
 
   handleConfirmDelete = async () => {
@@ -378,8 +367,6 @@ class Approval extends Component {
       this.setState({ confirmingDeletePost: null });
     }
   };
-
-  // ─── Render Helpers ──────────────────────────────────────
 
   getFilteredPosts = () => {
     const { posts, search } = this.state;
@@ -423,7 +410,6 @@ class Approval extends Component {
       filteredPosts.length > 0 &&
       filteredPosts.every((p) => selectedIds.has(p.post.id));
 
-    // Calculate total unread
     const totalUnread = Object.values(unreadCounts).reduce(
       (sum, count) => sum + count,
       0,
@@ -431,7 +417,6 @@ class Approval extends Component {
 
     return (
       <div className="min-h-full pb-20">
-        {/* Page Header */}
         <div className="mb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3 mb-1">
@@ -449,7 +434,6 @@ class Approval extends Component {
               )}
             </div>
 
-            {/* Header Actions */}
             <div className="flex items-center gap-2">
               <button
                 onClick={this.loadDashboard}
@@ -466,7 +450,6 @@ class Approval extends Component {
           </p>
         </div>
 
-        {/* Filter Bar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-5">
           <ApprovalFilterBar
             activeFilter={activeFilter}
@@ -482,7 +465,6 @@ class Approval extends Component {
           />
         </div>
 
-        {/* Bulk Actions Bar */}
         {hasSelection && (
           <div className="flex items-center gap-2 mb-4 px-4 py-2.5 bg-[var(--color-primary)]/5 border border-[var(--color-primary)]/20 rounded-xl">
             <span className="text-sm font-medium text-[var(--color-text-main)]">
@@ -493,7 +475,7 @@ class Approval extends Component {
                 size="sm"
                 variant="primary"
                 icon={<HiCheckCircle className="w-4 h-4" />}
-                onClick={() => this.handleBulkAction("approve")}
+                onClick={this.handleBulkApprove}
               >
                 Approve All
               </Button>
@@ -501,7 +483,7 @@ class Approval extends Component {
                 size="sm"
                 variant="outline"
                 icon={<HiArrowPath className="w-4 h-4" />}
-                onClick={() => this.handleBulkAction("request_revision")}
+                onClick={this.handleBulkRequestRevision}
               >
                 Request Revision
               </Button>
@@ -509,7 +491,7 @@ class Approval extends Component {
                 size="sm"
                 variant="danger"
                 icon={<HiXCircle className="w-4 h-4" />}
-                onClick={() => this.handleBulkAction("reject")}
+                onClick={this.handleBulkReject}
               >
                 Reject
               </Button>
@@ -517,7 +499,6 @@ class Approval extends Component {
           </div>
         )}
 
-        {/* Select All */}
         {filteredPosts.length > 0 && (
           <div className="flex items-center gap-2 mb-3">
             <input
@@ -532,7 +513,6 @@ class Approval extends Component {
           </div>
         )}
 
-        {/* Post List — single column like other post lists */}
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <LoadingSpinner />
@@ -567,7 +547,6 @@ class Approval extends Component {
           </div>
         )}
 
-        {/* Full Review Panel (replaces chat-only slide-in) */}
         {reviewPanelPost && (
           <ApprovalReviewPanel
             post={reviewPanelPost}
@@ -576,50 +555,37 @@ class Approval extends Component {
             currentUserId={user?.uid}
             onClose={this.handleCloseReviewPanel}
             onReviewSubmit={this.handleReviewSubmit}
-            onEdit={(p) => this.handleEditPost(p)}
-            onDelete={(p) => this.handleDeletePost(p)}
+            onEdit={this.handleEditPost}
+            onDelete={this.handleDeletePost}
           />
         )}
 
-        {/* Bulk Review Modal (only for bulk actions from list) */}
         {reviewModalOpen && reviewAction && (
           <ReviewModal
             action={reviewAction}
             postIds={reviewPostIds}
             onSubmit={this.handleReviewSubmit}
-            onClose={() =>
-              this.setState({
-                reviewModalOpen: false,
-                reviewAction: null,
-                reviewPostIds: [],
-              })
-            }
+            onClose={this.handleCloseReviewModal}
           />
         )}
 
-        {/* Performance Dashboard Modal */}
         {showDashboard && (
           <PerformanceDashboard
             data={dashboardData}
-            onClose={() => this.setState({ showDashboard: false })}
+            onClose={this.handleCloseDashboard}
           />
         )}
 
-        {/* Edit Post Modal overlay */}
         {showEditModal && editingPost && (
           <Composer
             isOpen={showEditModal}
             initialPost={editingPost}
             socialAccounts={this.state.socialAccounts}
             onClose={this.handleCloseEditModal}
-            onPostCreated={() => {
-              this.handleCloseEditModal();
-              this.loadPosts();
-            }}
+            onPostCreated={this.handlePostCreated}
           />
         )}
 
-        {/* Confirmation Modal for Delete */}
         <ConfirmationModal
           isOpen={!!this.state.confirmingDeletePost}
           title="Delete Post"
@@ -628,7 +594,7 @@ class Approval extends Component {
           cancelText="Cancel"
           variant="danger"
           onConfirm={this.handleConfirmDelete}
-          onClose={() => this.setState({ confirmingDeletePost: null })}
+          onClose={this.handleCancelDelete}
         />
       </div>
     );

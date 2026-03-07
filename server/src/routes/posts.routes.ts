@@ -1,36 +1,33 @@
-
 import { Router } from 'express';
+
 import { postsController } from '../controllers/features/posts/posts.controller';
-import { draftsController } from '../controllers/features/posts/drafts.controller';
-import { facebookPostsController } from '../controllers/features/posts/facebook.posts.controller';
-import { scheduledPostsController } from '../controllers/features/posts/scheduledPosts.controller';
 import { verifyToken } from '../middlewares/auth.middleware';
+import { requireAuth } from '../middlewares/requireAuth.middleware';
+import { uploadMiddleware } from '../middlewares/upload.middleware';
 import { validatePublishRules } from '../middlewares/validation.middleware';
-import { bulkReelsController } from '../controllers/features/posts/bulkReels.controller';
+
 const router = Router();
-
 router.use(verifyToken);
-
-router.get('/drafts', draftsController.getDrafts);
-router.post('/drafts', draftsController.createDraft);
-router.put('/drafts/:draftId', draftsController.updateDraft);
-router.delete('/drafts/:draftId', draftsController.deleteDraft);
-
-router.get('/scheduled', scheduledPostsController.getScheduledPosts);
-router.put('/scheduled/:id', scheduledPostsController.updateScheduledPost);
-router.delete('/scheduled/:id', scheduledPostsController.deleteScheduledPost);
-
-router.post('/bulk-reels', bulkReelsController.bulkImportReels);
-
-router.post('/', validatePublishRules, postsController.createPost);
+router.use(requireAuth);
+router.get('/drafts', postsController.getDrafts);
+router.delete('/drafts', postsController.deleteDrafts);
+router.get('/scheduled', postsController.getScheduledPosts);
+router.put('/scheduled/:id', uploadMiddleware.array('files'), postsController.updateScheduledPost); // Full update
+router.patch('/scheduled/:id/schedule', postsController.updatePostSchedule); // Only reschedule
+router.delete('/scheduled/:id', postsController.deletePost);
+router.post('/', uploadMiddleware.array('files'), validatePublishRules, postsController.createPost);
 router.get('/', postsController.getPosts);
+router.post('/bulk/approval', postsController.bulkUpdateApproval);
+router.post('/bulk/retry', postsController.bulkRetry);
+
 router.get('/:id', postsController.getPostById);
+router.get('/:id/first-comment', postsController.getPostFirstComment);
 router.get('/:id/engagement', postsController.getPostEngagement);
-router.get('/:id/comments', postsController.getPostComments);
+router.post('/:id/publish-now', postsController.publishNow);
+router.post('/:id/duplicate', postsController.duplicate);
 router.patch('/:id/schedule', postsController.updatePostSchedule);
-router.patch('/:id', facebookPostsController.updateFacebookPost);
-router.delete('/:id', facebookPostsController.deleteFacebookPost);
+router.patch('/:id', postsController.updatePostStatus); // Handle status updates (pause/resume/draft)
+router.delete('/:id', postsController.deletePost);
+router.post('/sync-stories', postsController.syncStories);
 
 export default router;
-
-

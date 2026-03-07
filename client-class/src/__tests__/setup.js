@@ -6,7 +6,7 @@
 import '@testing-library/jest-dom';
 
 // Mock Firebase
-vi.mock('@/core/firebase', () => ({
+vi.mock('../core/firebase', () => ({
   auth: {
     currentUser: null,
     onAuthStateChanged: vi.fn(),

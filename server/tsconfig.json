@@ -8,7 +8,41 @@
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "skipLibCheck": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "baseUrl": "./src",
+    "types": [
+      "jest",
+      "node"
+    ],
+    "paths": {
+      "@domain/*": [
+        "domain/*"
+      ],
+      "@application/*": [
+        "application/*"
+      ],
+      "@infrastructure/*": [
+        "infrastructure/*"
+      ],
+      "@utils/*": [
+        "utils/*"
+      ],
+      "@config/*": [
+        "config/*"
+      ],
+      "@resilience/*": [
+        "infrastructure/resilience/*"
+      ],
+      "@constants/*": [
+        "constants/*"
+      ],
+      "@constants": [
+        "constants/index"
+      ],
+      "@helpers/*": [
+        "helpers/*"
+      ]
+    }
   },
   "include": [
     "src/**/*"

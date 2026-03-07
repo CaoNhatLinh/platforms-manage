@@ -1,40 +1,42 @@
 import React, { Component } from "react";
-import { withUser } from "@/shared/hoc";
-import AccountTable from "@/modules/social/features/accounts/components/AccountTable";
+
+import { toast } from "react-hot-toast";
+import { FaFacebook, FaInstagram, FaTiktok } from "react-icons/fa";
+import { FcGoogle } from "react-icons/fc";
 import {
-  HiUsers,
-  HiUserAdd,
-  HiSearch,
   HiChevronDown,
+  HiUserAdd,
+  HiUsers,
   HiXCircle,
 } from "react-icons/hi";
 import { HiUserGroup } from "react-icons/hi2";
-import { FaFacebook, FaInstagram, FaTiktok } from "react-icons/fa";
-import { FcGoogle } from "react-icons/fc";
-import { getPlatformConfig } from "@/shared/utils/platformUtils";
+
+import { AccountGroupManager, AccountTable } from "../features/accounts/account";
 import {
-  StatCard,
+  disconnectAccount,
+  getConnectedAccounts,
+} from "../services/accountService";
+import { ConfirmModal } from "../features/shared/modals";
+import {
+  Alert,
   Button,
   Dropdown,
-  Alert,
-  LoadingSpinner,
-  Skeleton,
+  InstagramGradientIcon,
   Pagination,
-  SearchInput,
-} from "@/shared/components/ui";
-import {
-  getConnectedAccounts,
-  disconnectAccount,
-} from "@/modules/social/features/accounts/services/accountService";
-import { connectFacebookAccount } from "@/shared/utils/facebookOAuth";
-import { connectGoogleAccount } from "@/shared/utils/googleOAuth";
-import { connectTikTokAccount } from "@/shared/utils/tiktokOAuth";
-import { toast } from "react-hot-toast";
-import ConfirmModal from "@/shared/components/modals/ConfirmModal";
-import AccountGroupManager from "@/modules/social/features/accounts/components/account-groups/AccountGroupManager";
-import AccountGroupBadge from "@/shared/components/ui/AccountGroupBadge";
-import { accountGroupsService } from "@/shared/services/accountGroupsService";
-import { logError } from "@/shared/utils/logger";
+} from "../features/shared/ui";
+import { SearchInput } from "../features/shared/filter";
+import { withUser } from "../hoc";
+import { accountGroupsService } from "../services/accountGroupsService";
+import { connectFacebookAccount } from "../utils/facebookOAuth";
+import { connectGoogleAccount } from "../utils/googleOAuth";
+import { logError } from "../utils/logger";
+import { getPlatformConfig } from "../utils/platformUtils";
+import { getAllPlatformIds } from "../constants/platformConfig";
+import { connectTikTokAccount } from "../utils/tiktokOAuth";
+
+const SEARCH_DEBOUNCE_MS = 500;
+const GROUPS_FETCH_LIMIT = 100;
+
 class Accounts extends Component {
   constructor(props) {
     super(props);
@@ -120,7 +122,7 @@ class Accounts extends Component {
 
   fetchGroups = async () => {
     try {
-      const result = await accountGroupsService.getGroups({ limit: 100 });
+      const result = await accountGroupsService.getGroups({ limit: GROUPS_FETCH_LIMIT });
       this.setState({ accountGroups: result.data || [] });
     } catch (error) {
       logError("Failed to load account groups", error);
@@ -150,7 +152,7 @@ class Accounts extends Component {
       this.setState({ page: 1 }, () => {
         this.fetchAccounts();
       });
-    }, 500);
+    }, SEARCH_DEBOUNCE_MS);
   };
 
   handleLimitChange = (newLimit) => {
@@ -262,6 +264,90 @@ class Accounts extends Component {
     }
   };
 
+  handleOpenGroupManager = () => {
+    this.setState({ showGroupManager: true });
+  };
+
+  handleCloseGroupManager = () => {
+    this.setState({ showGroupManager: false });
+    this.fetchGroups();
+  };
+
+  handleToggleConnectMenu = () => {
+    this.setState((prev) => ({ isConnectMenuOpen: !prev.isConnectMenuOpen }));
+  };
+
+  handleCloseConnectMenu = () => {
+    this.setState({ isConnectMenuOpen: false });
+  };
+
+  handleDismissError = () => {
+    this.setState({ error: null });
+  };
+
+  handleSelectAllPlatform = () => {
+    this.setState({ selectedPlatform: "all" });
+  };
+
+  handleSelectPlatform = (e) => {
+    this.setState({ selectedPlatform: e.currentTarget.dataset.platform });
+  };
+
+  handleSelectGroupFilter = (e) => {
+    const groupId = e.currentTarget.dataset.groupId;
+    const { accountGroups, selectedGroupFilter } = this.state;
+    const group = accountGroups.find((g) => g.id === groupId);
+    this.setState({
+      selectedGroupFilter: selectedGroupFilter?.id === groupId ? null : group,
+    });
+  };
+
+  handleToggleLimitMenu = () => {
+    this.setState((prev) => ({ isLimitMenuOpen: !prev.isLimitMenuOpen }));
+  };
+
+  handleCloseLimitMenu = () => {
+    this.setState({ isLimitMenuOpen: false });
+  };
+
+  handleCancelDisconnect = () => {
+    this.setState({ showDisconnectConfirm: false, disconnectingAccountId: null });
+  };
+
+  buildConnectDropdownItems = () => [
+    {
+      label: "Facebook & Instagram",
+      description: "Connect Pages and Business accounts",
+      icon: <FaFacebook className="w-5 h-5 text-[#1877F2]" />,
+      iconBg: "bg-blue-50 group-hover:bg-blue-100",
+      iconColor: "",
+      onClick: this.handleConnectFacebook,
+    },
+    {
+      label: "Google Business",
+      description: "Connect Business locations",
+      icon: <FcGoogle className="w-5 h-5" />,
+      iconBg: "bg-emerald-50 group-hover:bg-emerald-100",
+      iconColor: "",
+      onClick: this.handleConnectGoogle,
+    },
+    {
+      label: "TikTok Business",
+      description: "Connect TikTok account",
+      icon: <FaTiktok className="w-4 h-4 text-black" />,
+      iconBg: "bg-slate-100 group-hover:bg-slate-200",
+      iconColor: "",
+      onClick: this.handleConnectTikTok,
+    },
+  ];
+
+  buildLimitDropdownItems = () =>
+    [5, 10, 20, 50].map((limitValue) => ({
+      label: `${limitValue} rows`,
+      active: this.state.limit === limitValue,
+      onClick: () => this.handleLimitChange(limitValue),
+    }));
+
   renderPlatformIcon = (platform, isActive) => {
     switch (platform) {
       case "facebook":
@@ -273,26 +359,7 @@ class Accounts extends Component {
         );
       case "instagram":
         return isActive ? (
-          <div className="relative flex items-center justify-center">
-            <svg width="0" height="0">
-              <radialGradient
-                id="instagram-gradient"
-                r="150%"
-                cx="30%"
-                cy="107%"
-              >
-                <stop stopColor="#fdf497" offset="0" />
-                <stop stopColor="#fdf497" offset="0.05" />
-                <stop stopColor="#fd5949" offset="0.45" />
-                <stop stopColor="#d6249f" offset="0.6" />
-                <stop stopColor="#285AEB" offset="0.9" />
-              </radialGradient>
-            </svg>
-            <FaInstagram
-              size={20}
-              style={{ fill: "url(#instagram-gradient)" }}
-            />
-          </div>
+          <InstagramGradientIcon size={20} />
         ) : (
           <FaInstagram size={20} className="text-slate-400" />
         );
@@ -325,7 +392,6 @@ class Accounts extends Component {
       selectedGroupFilter,
     } = this.state;
 
-    // Filter Logic - platform + group
     let filteredAccounts =
       selectedPlatform === "all"
         ? socialAccounts
@@ -339,7 +405,6 @@ class Accounts extends Component {
     }
 
     const stats = {
-      // ... same stats ...
       total: socialAccounts?.length || 0,
       facebook:
         socialAccounts?.filter((a) => a.provider === "facebook_page").length ||
@@ -355,33 +420,7 @@ class Accounts extends Component {
           .length || 0,
     };
 
-    const dropdownItems = [
-      // ... existing dropdown items ...
-      {
-        label: "Facebook & Instagram",
-        description: "Connect Pages and Business accounts",
-        icon: <FaFacebook className="w-5 h-5 text-[#1877F2]" />,
-        iconBg: "bg-blue-50 group-hover:bg-blue-100",
-        iconColor: "",
-        onClick: this.handleConnectFacebook,
-      },
-      {
-        label: "Google Business",
-        description: "Connect Business locations",
-        icon: <FcGoogle className="w-5 h-5" />,
-        iconBg: "bg-emerald-50 group-hover:bg-emerald-100",
-        iconColor: "",
-        onClick: this.handleConnectGoogle,
-      },
-      {
-        label: "TikTok Business",
-        description: "Connect TikTok account",
-        icon: <FaTiktok className="w-4 h-4 text-black" />,
-        iconBg: "bg-slate-100 group-hover:bg-slate-200",
-        iconColor: "",
-        onClick: this.handleConnectTikTok,
-      },
-    ];
+    const dropdownItems = this.buildConnectDropdownItems();
 
     return (
       <div className="min-h-screen pb-12 w-full">
@@ -402,7 +441,7 @@ class Accounts extends Component {
               <Button
                 variant="outline"
                 icon={<HiUserGroup className="w-5 h-5" />}
-                onClick={() => this.setState({ showGroupManager: true })}
+                onClick={this.handleOpenGroupManager}
                 className="bg-white"
               >
                 Groups
@@ -412,16 +451,14 @@ class Accounts extends Component {
                   <Button
                     variant="primary"
                     icon={<HiUserAdd className="w-5 h-5" />}
-                    onClick={() =>
-                      this.setState({ isConnectMenuOpen: !isConnectMenuOpen })
-                    }
+                    onClick={this.handleToggleConnectMenu}
                   >
                     Connect Account
                   </Button>
                 }
                 items={dropdownItems}
                 isOpen={isConnectMenuOpen}
-                onClose={() => this.setState({ isConnectMenuOpen: false })}
+                onClose={this.handleCloseConnectMenu}
                 align="right"
                 width="w-80"
               />
@@ -429,7 +466,6 @@ class Accounts extends Component {
           </div>
         </div>
 
-        {/* Error Display */}
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3 mb-6">
             <HiXCircle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
@@ -440,7 +476,7 @@ class Accounts extends Component {
               <p className="text-sm text-red-700">{error}</p>
             </div>
             <button
-              onClick={() => this.setState({ error: null })}
+              onClick={this.handleDismissError}
               className="text-red-600 hover:text-red-800 p-1 rounded-full hover:bg-red-100 transition-colors"
               title="Dismiss"
             >
@@ -450,16 +486,14 @@ class Accounts extends Component {
         )}
 
         <div className="flex flex-col lg:flex-row gap-8 items-start">
-          {/* Left Column: Platform Filters */}
           <div className="w-full lg:w-64 flex-shrink-0 space-y-6 sticky top-24">
-            {/* Platform Filters */}
             <div className="space-y-3">
               <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider px-2">
                 Platforms
               </h3>
               <div className="flex flex-col gap-1">
                 <button
-                  onClick={() => this.setState({ selectedPlatform: "all" })}
+                  onClick={this.handleSelectAllPlatform}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 group ${
                     this.state.selectedPlatform === "all"
                       ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200 font-medium"
@@ -481,7 +515,7 @@ class Accounts extends Component {
                   </span>
                 </button>
 
-                {["facebook", "instagram", "tiktok", "google"].map(
+                {getAllPlatformIds().map(
                   (platform) => {
                     const config = getPlatformConfig(platform);
                     const count = stats[platform];
@@ -490,9 +524,8 @@ class Accounts extends Component {
                     return (
                       <button
                         key={platform}
-                        onClick={() =>
-                          this.setState({ selectedPlatform: platform })
-                        }
+                        onClick={this.handleSelectPlatform}
+                        data-platform={platform}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 group ${
                           isActive
                             ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200 font-medium"
@@ -522,7 +555,6 @@ class Accounts extends Component {
               </div>
             </div>
 
-            {/* Group Filters */}
             {this.state.accountGroups.length > 0 && (
               <div className="space-y-3">
                 <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider px-2">
@@ -535,11 +567,8 @@ class Accounts extends Component {
                     return (
                       <button
                         key={group.id}
-                        onClick={() =>
-                          this.setState({
-                            selectedGroupFilter: isActive ? null : group,
-                          })
-                        }
+                        onClick={this.handleSelectGroupFilter}
+                        data-group-id={group.id}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 group ${
                           isActive
                             ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200 font-medium"
@@ -569,10 +598,8 @@ class Accounts extends Component {
             )}
           </div>
 
-          {/* Right Column: Table & Controls */}
           <div className="flex-1 min-w-0">
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-              {/* Toolbar */}
               <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex flex-col gap-1 w-full sm:w-72">
                   <SearchInput
@@ -586,24 +613,16 @@ class Accounts extends Component {
                   <Dropdown
                     trigger={
                       <button
-                        onClick={() =>
-                          this.setState({
-                            isLimitMenuOpen: !this.state.isLimitMenuOpen,
-                          })
-                        }
+                        onClick={this.handleToggleLimitMenu}
                         className="flex items-center gap-2 bg-white border border-gray-200 px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:border-slate-300 transition-all shadow-sm"
                       >
                         Show {this.state.limit} rows
                         <HiChevronDown className="w-3 h-3 text-slate-400" />
                       </button>
                     }
-                    items={[5, 10, 20, 50].map((limit) => ({
-                      label: `${limit} rows`,
-                      active: this.state.limit === limit,
-                      onClick: () => this.handleLimitChange(limit),
-                    }))}
+                    items={this.buildLimitDropdownItems()}
                     isOpen={this.state.isLimitMenuOpen}
-                    onClose={() => this.setState({ isLimitMenuOpen: false })}
+                    onClose={this.handleCloseLimitMenu}
                     align="right"
                     width="w-32"
                   />
@@ -656,12 +675,7 @@ class Accounts extends Component {
 
         <ConfirmModal
           isOpen={this.state.showDisconnectConfirm}
-          onClose={() =>
-            this.setState({
-              showDisconnectConfirm: false,
-              disconnectingAccountId: null,
-            })
-          }
+          onClose={this.handleCancelDisconnect}
           onConfirm={this.confirmDisconnect}
           title="Disconnect Account"
           message="Are you sure you want to disconnect this account? You will need to reconnect it to manage posts again."
@@ -673,10 +687,7 @@ class Accounts extends Component {
         {this.state.showGroupManager && (
           <AccountGroupManager
             accounts={socialAccounts}
-            onClose={() => {
-              this.setState({ showGroupManager: false });
-              this.fetchGroups();
-            }}
+            onClose={this.handleCloseGroupManager}
           />
         )}
       </div>

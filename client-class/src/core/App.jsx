@@ -1,43 +1,83 @@
 import React, { Component } from "react";
 import {
   BrowserRouter as Router,
-  Routes,
-  Route,
   Navigate,
   Outlet,
+  Route,
+  Routes,
   useLocation,
 } from "react-router-dom";
+
+import { onAuthStateChanged } from "firebase/auth";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import { Toaster, toast } from "react-hot-toast";
-import { logInfo } from "@/shared/utils";
-import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "@/shared/constants/config";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "./firebase";
 
 import {
-  Login,
+  Accounts,
+  SocialCalendar,
   FacebookCallback,
   GoogleCallback,
-  TikTokCallback,
-  Accounts,
-  Posts,
-  PostManagement,
-  Calendar,
-  InsightsDashboard,
-  Settings,
+  Insights,
   Library,
+  Login,
+  PostManagement,
   ProtectedRoute,
+  Settings,
+  TikTokCallback,
 } from "@/modules/social";
+import { logoutUser } from "../modules/social/services/authService";
+import MainLayout from "../modules/social/features/shared/layout/MainLayout";
+import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../modules/social/constants/config";
+import { logInfo } from "../modules/social/utils";
 
-import MainLayout from "@/shared/components/layout/MainLayout";
-import { logoutUser } from "@/modules/social/features/auth/services/authService";
+import { auth } from "./firebase";
 
-/** Layout wrapper — injects user via Outlet context */
+const TOAST_DURATION_MS = 4000;
+const ERROR_TOAST_DURATION_MS = 5000;
+const NO_PADDING_ROUTES = ["/library"];
+
+const TOAST_OPTIONS = {
+  duration: TOAST_DURATION_MS,
+  style: {
+    background: "#fff",
+    color: "#0f172a",
+    borderRadius: "12px",
+    border: "1px solid #e2e8f0",
+    fontSize: "14px",
+    fontWeight: "500",
+    padding: "12px 16px",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+  },
+  success: {
+    style: {
+      borderColor: "#10b981",
+      background: "#f0fdf4",
+    },
+    iconTheme: { primary: "#10b981", secondary: "#fff" },
+  },
+  error: {
+    style: {
+      borderColor: "#ef4444",
+      background: "#fef2f2",
+    },
+    iconTheme: { primary: "#ef4444", secondary: "#fff" },
+    duration: ERROR_TOAST_DURATION_MS,
+  },
+};
+
+const buildUserWithToken = (user, fbAccessToken) => ({
+  uid: user.uid,
+  email: user.email,
+  displayName: user.displayName,
+  photoURL: user.photoURL,
+  fbAccessToken,
+  getIdToken: (forceRefresh) => user.getIdToken(forceRefresh),
+});
+
 const LayoutWrapper = ({ onLogout, user }) => {
   const location = useLocation();
-  const noPaddingRoutes = ["/library"];
-  const noPadding = noPaddingRoutes.includes(location.pathname);
+  const noPadding = NO_PADDING_ROUTES.includes(location.pathname);
 
   return (
     <MainLayout onLogout={onLogout} user={user} noPadding={noPadding}>
@@ -60,15 +100,7 @@ class App extends Component {
       if (user) {
         localStorage.setItem("fb_user_id", user.uid);
         const fbAccessToken = localStorage.getItem("fbAccessToken");
-        const userWithToken = {
-          uid: user.uid,
-          email: user.email,
-          displayName: user.displayName,
-          photoURL: user.photoURL,
-          fbAccessToken: fbAccessToken,
-          getIdToken: (forceRefresh) => user.getIdToken(forceRefresh),
-        };
-        this.setState({ user: userWithToken, isLoading: false });
+        this.setState({ user: buildUserWithToken(user, fbAccessToken), isLoading: false });
       } else {
         localStorage.removeItem("fb_user_id");
         this.setState({ user: null, isLoading: false });
@@ -107,37 +139,7 @@ class App extends Component {
 
     return (
       <DndProvider backend={HTML5Backend}>
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: "#fff",
-              color: "#0f172a",
-              borderRadius: "12px",
-              border: "1px solid #e2e8f0",
-              fontSize: "14px",
-              fontWeight: "500",
-              padding: "12px 16px",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-            },
-            success: {
-              style: {
-                borderColor: "#10b981",
-                background: "#f0fdf4",
-              },
-              iconTheme: { primary: "#10b981", secondary: "#fff" },
-            },
-            error: {
-              style: {
-                borderColor: "#ef4444",
-                background: "#fef2f2",
-              },
-              iconTheme: { primary: "#ef4444", secondary: "#fff" },
-              duration: 5000,
-            },
-          }}
-        />
+        <Toaster position="top-right" toastOptions={TOAST_OPTIONS} />
         <Router>
           <Routes>
             <Route
@@ -159,20 +161,19 @@ class App extends Component {
               }
             >
               <Route path="/posts" element={<PostManagement />} />
-              <Route path="/calendar" element={<Calendar />} />
+              <Route path="/calendar" element={<SocialCalendar />} />
               <Route path="/accounts" element={<Accounts />} />
-              <Route path="/insights" element={<InsightsDashboard />} />
+              <Route path="/insights" element={<Insights />} />
               <Route
                 path="/insights/:accountId"
-                element={<InsightsDashboard />}
+                element={<Insights />}
               />
               <Route
                 path="/insights/:accountId/:tab"
-                element={<InsightsDashboard />}
+                element={<Insights />}
               />
-              <Route path="/accounts/:accountId/posts" element={<Posts />} />
-              <Route path="/settings" element={<Settings />} />{" "}
-              {/* New combined settings route */}
+              <Route path="/accounts/:accountId/posts" element={<PostManagement />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="/library" element={<Library />} />
               <Route path="/" element={<Navigate to="/accounts" />} />
             </Route>

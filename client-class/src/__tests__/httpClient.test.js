@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Mock firebase before importing httpClient
-vi.mock('@/core/firebase', () => ({
+vi.mock('../core/firebase', () => ({
   auth: {
     currentUser: null,
   },
@@ -15,7 +15,7 @@ describe('httpClient', () => {
 
   beforeEach(async () => {
     vi.resetModules();
-    const module = await import('@/shared/services/httpClient');
+    const module = await import('../modules/social/api/httpClient');
     httpClient = module.httpClient;
   });
 

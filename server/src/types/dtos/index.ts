@@ -1,6 +1,3 @@
-/**
- * DTOs Index
- */
 
 export * from './post.dto';
 export * from './account.dto';

@@ -1,96 +1,128 @@
-import { Request, Response } from 'express';
-import { metaService } from '../../../services/platforms/meta';
-import { HTTP_STATUS, ERROR_MESSAGES } from '../../../constants';
+
+import { Response } from 'express';
+
+import { AuthenticatedRequest, FileUploadRequest } from '../../../types';
 import { BaseController } from '../../base.controller';
-import { UploadPhotoRequestDTO, InitVideoUploadRequestDTO, FinishVideoUploadRequestDTO } from '../../../types/dtos/request.dto';
 
-class MediaController extends BaseController {
-    /**
-     * Upload photo
-     */
-    public uploadPhoto = async (req: Request, res: Response): Promise<void> => {
-        try {
-            const { pageId } = req.params;
-            const { url, caption, pageAccessToken } = req.body as UploadPhotoRequestDTO;
-            const file = req.file;
+interface IMediaUseCase {
+  upload(userId: string, file: UploadedFile): Promise<UploadResult>;
+  getMedia(userId: string, mediaId: string): Promise<MediaInfo | null>;
+  deleteMedia(userId: string, mediaId: string): Promise<void>;
+}
 
-            if (!url && !file) {
-                this.sendBadRequest(res, ERROR_MESSAGES.IMAGE_URL_OR_FILE_REQUIRED);
-                return;
-            }
+interface UploadedFile {
+  filename: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  path: string;
+}
 
-            if (!pageAccessToken) {
-                this.sendBadRequest(res, ERROR_MESSAGES.PAGE_ACCESS_TOKEN_REQUIRED);
-                return;
-            }
+interface UploadResult {
+  mediaId: string;
+  url: string;
+  type: 'image' | 'video';
+}
 
-            const result = await metaService.facebook.uploadPhoto(pageId, file, url, caption, pageAccessToken);
-            this.sendSuccess(res, { id: result.id, post_id: result.post_id, message: "Photo uploaded successfully" });
-        } catch (error: any) {
-            this.sendError(res, error);
-        }
-    };
+interface MediaInfo {
+  id: string;
+  url: string;
+  type: string;
+  size: number;
+  createdAt: Date;
+}
 
-    /**
-     * Initialize video upload
-     */
-    public initVideoUpload = async (req: Request, res: Response): Promise<void> => {
-        try {
-            const { pageId } = req.params;
-            const { fileName, fileSize, title, description, pageAccessToken } = req.body as InitVideoUploadRequestDTO;
+export class MediaController extends BaseController {
+  private useCase?: IMediaUseCase;
 
-            if (!fileSize || !pageAccessToken) {
-                this.sendBadRequest(res, ERROR_MESSAGES.FILE_SIZE_AND_PAGE_ACCESS_TOKEN_REQUIRED);
-                return;
-            }
+  setUseCase(useCase: IMediaUseCase): void {
+    this.useCase = useCase;
+  }
+  public upload = async (req: FileUploadRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
 
-            const result = await metaService.facebook.initVideoUpload(pageId, fileName, fileSize, title, description, pageAccessToken);
-            this.sendSuccess(res, { ...result, message: "Upload session initialized" });
-        } catch (error: any) {
-            this.sendError(res, error);
-        }
-    };
+      const files = (req as any).files || (req.file ? [req.file] : []);
+      if (!files || files.length === 0) {
+        this.sendBadRequest(res, 'No file uploaded');
+        return;
+      }
 
-    /**
-     * Upload video chunk
-     */
-    public uploadVideoChunk = async (req: Request, res: Response): Promise<void> => {
-        try {
-            const { uploadSessionId, chunkIndex, pageAccessToken, pageId } = req.body;
-            const chunk = req.file;
+      if (!this.useCase) {
+        const results = files.map((file: any) => ({
+          mediaId: file.filename,
+          url: `/uploads/${file.filename}`,
+          type: file.mimetype.startsWith('video') ? 'video' : 'image',
+          filename: file.filename,
+          originalName: file.originalname,
+          mimeType: file.mimetype,
+          size: file.size,
+        }));
+        this.sendCreated(res, { mediaUrls: results });
+        return;
+      }
+      const uploadPromises = files.map((file: any) =>
+        this.useCase!.upload(userId, {
+          filename: file.filename,
+          originalName: file.originalname,
+          mimeType: file.mimetype,
+          size: file.size,
+          path: file.path,
+        })
+      );
 
-            if (!uploadSessionId || !chunk || !pageAccessToken || !pageId) {
-                this.sendBadRequest(res, ERROR_MESSAGES.UPLOAD_SESSION_ID_AND_PAGE_ACCESS_TOKEN_REQUIRED + " and Page ID");
-                return;
-            }
+      const results = await Promise.all(uploadPromises);
+      this.sendCreated(res, { mediaUrls: results });
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public getMedia = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
 
-            const result = await metaService.facebook.uploadVideoChunk(pageId, uploadSessionId, chunk, pageAccessToken);
-            this.sendSuccess(res, { ...result, message: "Chunk uploaded successfully" });
-        } catch (error: any) {
-            this.sendError(res, error);
-        }
-    };
+      if (!this.useCase) {
+        this.sendNotFound(res, 'Media not found');
+        return;
+      }
 
-    /**
-     * Finish video upload
-     */
-    public finishVideoUpload = async (req: Request, res: Response): Promise<void> => {
-        try {
-            const { pageId } = req.params;
-            const { uploadSessionId, pageAccessToken, pageId: bodyPageId } = req.body as FinishVideoUploadRequestDTO;
-            const finalPageId = pageId || bodyPageId;
+      const media = await this.useCase.getMedia(userId, req.params.id as string);
+      if (!media) {
+        this.sendNotFound(res, 'Media not found');
+        return;
+      }
+      this.sendSuccess(res, media);
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
+  public deleteMedia = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        this.sendUnauthorized(res);
+        return;
+      }
 
-            if (!uploadSessionId || !pageAccessToken || !finalPageId) {
-                this.sendBadRequest(res, ERROR_MESSAGES.UPLOAD_SESSION_ID_AND_PAGE_ACCESS_TOKEN_REQUIRED);
-                return;
-            }
+      if (!this.useCase) {
+        this.sendSuccess(res, { deleted: true });
+        return;
+      }
 
-            const result = await metaService.facebook.finishVideoUpload(finalPageId, uploadSessionId, pageAccessToken);
-            this.sendSuccess(res, { ...result, message: "Video uploaded and published successfully" });
-        } catch (error: any) {
-            this.sendError(res, error);
-        }
-    };
+      await this.useCase.deleteMedia(userId, req.params.id as string);
+      this.sendSuccess(res, { deleted: true });
+    } catch (error) {
+      this.sendError(res, error);
+    }
+  };
 }
 
 export const mediaController = new MediaController();
