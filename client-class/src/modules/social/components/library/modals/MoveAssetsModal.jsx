@@ -122,3 +122,4 @@ class MoveAssetsModal extends Component {
 }
 
 export default MoveAssetsModal;
+1

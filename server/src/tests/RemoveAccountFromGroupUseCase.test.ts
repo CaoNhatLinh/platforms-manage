@@ -1,7 +1,7 @@
 import { RemoveAccountFromGroupUseCase } from '../application/use-cases/schedule-groups/AccountManagementUseCases';
 import { RemoveAccountRequest } from '../application/use-cases/schedule-groups/types';
-import { ScheduleGroup, ScheduleGroupId, GroupStatus } from '../domain/entities/ScheduleGroup';
-import { Post, PostStatus } from '../domain/entities/Post';
+import { ScheduleGroup,  GroupStatus } from '../domain/entities/ScheduleGroup';
+import { PostStatus } from '../domain/entities/Post';
 import { IScheduleGroupRepository } from '../domain/ports/IScheduleGroupRepository';
 import { IPostRepository } from '../domain/ports/IPostRepository';
 import { ILogger } from '../domain/ports/ILogger';
@@ -74,7 +74,7 @@ describe('RemoveAccountFromGroupUseCase', () => {
         it('should archive group when removing last account', async () => {
             const groupId = 'group-123';
             const userId = 'user-123';
-            const accountId = 'account-1'; // Renamed from accountIdToRemove for consistency with instruction
+            const accountId = 'account-1'; 
             const request: RemoveAccountRequest = {
                 groupId,
                 userId,

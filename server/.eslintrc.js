@@ -119,13 +119,6 @@ module.exports = {
             }
         ],
 
-        // 5. MAX FUNCTION COMPLEXITY (Section II.6)
-        // "complexity": ["error", 10],
-        // "max-lines-per-function": ["error", {
-        //     "max": 30,
-        //     "skipBlankLines": true,
-        //     "skipComments": true
-        // }],
         "max-params": ["error", 3],
         "max-depth": ["error", 3],
         "max-nested-callbacks": ["error", 3],

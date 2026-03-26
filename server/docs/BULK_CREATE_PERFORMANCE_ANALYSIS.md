@@ -24,17 +24,17 @@
 
 ### 1. Execution Time
 
-| Scenario | Accounts | Media | Execution Time | Notes |
-|----------|----------|-------|----------------|-------|
-| Simple | 1-3 | 1-2 images | 500ms - 1s | Direct publish |
-| Medium | 4-10 | 2-5 mixed | 2s - 5s | Parallel execution |
-| Complex | 10-20 | 5-10 mixed | 5s - 15s | With edit processing |
-| Tình huống của bạn | 5 | 7 mixed | **3s - 7s** | Optimal |
+| Scenario               | Accounts | Media      | Execution Time    | Notes                |
+| ---------------------- | -------- | ---------- | ----------------- | -------------------- |
+| Simple                 | 1-3      | 1-2 images | 500ms - 1s        | Direct publish       |
+| Medium                 | 4-10     | 2-5 mixed  | 2s - 5s           | Parallel execution   |
+| Complex                | 10-20    | 5-10 mixed | 5s - 15s          | With edit processing |
+| Tình huống của bạn | 5        | 7 mixed    | **3s - 7s** | Optimal              |
 
 ### 2. Throughput
 
 ```
-┌──────────────────────────────────────────────┐
+ mn┌──────────────────────────────────────────────┐
 │  Account-Level Sequential Execution          │
 ├──────────────────────────────────────────────┤
 │  Account 1: FB1, IG1, TT1 → Sequential       │
@@ -48,8 +48,8 @@
 └──────────────────────────────────────────────┘
 ```
 
-**Old Parallel**: MAX(fb_time, ig_time, tt_time) = **6 seconds**  
-**New Sequential**: Account1 + Account2 + Account3 = **8-12 seconds**  
+**Old Parallel**: MAX(fb_time, ig_time, tt_time) = **6 seconds**
+**New Sequential**: Account1 + Account2 + Account3 = **8-12 seconds**
 **Trade-off**: **Slower but safer** - Prevents race conditions with same account access
 
 ---
@@ -71,6 +71,7 @@ const ttBreaker = new CircuitBreaker('tiktok', { /* ... */ });
 ```
 
 **Lợi ích:**
+
 - ✅ Facebook lỗi → Không ảnh hưởng Instagram/TikTok
 - ✅ Auto retry khi platform phục hồi
 - ✅ Graceful degradation
@@ -102,6 +103,7 @@ Request với 5 accounts across platforms
 ```
 
 **Benefits:**
+
 - ✅ **Race Condition Free**: No concurrent account access
 - ✅ **Rate Limit Safe**: Sequential execution per account
 - ✅ **Timing Predictable**: Socket updates follow platform publishing
@@ -124,6 +126,7 @@ return edited;
 ```
 
 **Performance:**
+
 - First edit: 500ms - 2s (depends on media size)
 - Cached: **< 10ms** ⚡
 
@@ -141,6 +144,7 @@ Draft/Scheduled:
 ```
 
 **DB Writes for your scenario:**
+
 - FB1 + TT1 (scheduled): 2 writes
 - IG2 (draft): 1 write
 - FB2 + IG1 (immediate): 0 writes
@@ -149,6 +153,7 @@ Draft/Scheduled:
 ### 5. Error Handling & Monitoring Improvements
 
 #### Explicit Error Logging
+
 ```typescript
 // Before: Silent catch blocks
 } catch {
@@ -170,6 +175,7 @@ Draft/Scheduled:
 ```
 
 #### Timing Monitoring
+
 ```typescript
 // Track platform publishing vs socket update timing
 const startTime = Date.now();
@@ -184,6 +190,7 @@ this.logger?.info(`Task completed successfully`, {
 ```
 
 #### Socket Update Sequencing
+
 - **Chained Promises**: Prevent race conditions in progress updates
 - **Throttled Emissions**: Socket updates only on 5% progress changes
 - **Timing Logs**: Track socket update duration vs platform publishing
@@ -209,6 +216,7 @@ this.logger?.info(`Task completed successfully`, {
 ```
 
 **Stateless Design:**
+
 - ✅ Mỗi request độc lập
 - ✅ No session state
 - ✅ Cache shared (Redis/Memcached if needed)
@@ -241,13 +249,13 @@ if (rateLimitError) {
 
 ### 3. Memory Efficiency
 
-| Component | Memory Usage | Notes |
-|-----------|--------------|-------|
-| Request parsing | ~5-10 KB | Per request |
-| Media buffers | ~10-100 MB | Temporary, GC after upload |
-| Platform adapters | ~1 MB | Singleton instances |
-| Circuit breakers | ~10 KB | Per platform |
-| Cache | ~50-500 MB | Configurable, LRU eviction |
+| Component         | Memory Usage | Notes                      |
+| ----------------- | ------------ | -------------------------- |
+| Request parsing   | ~5-10 KB     | Per request                |
+| Media buffers     | ~10-100 MB   | Temporary, GC after upload |
+| Platform adapters | ~1 MB        | Singleton instances        |
+| Circuit breakers  | ~10 KB       | Per platform               |
+| Cache             | ~50-500 MB   | Configurable, LRU eviction |
 
 **For your scenario:** ~50 MB peak memory (well within limits)
 
@@ -313,6 +321,7 @@ Response:
 ```
 
 **Retry failed platforms:**
+
 ```bash
 POST /api/bulk/retry
 {
@@ -340,6 +349,7 @@ POST /api/bulk/retry
 ```
 
 **Processing:**
+
 - Parse: 10ms
 - Upload: 0ms (already uploaded)
 - Publish: 500ms
@@ -360,6 +370,7 @@ POST /api/bulk/retry
 ```
 
 **Processing:**
+
 - Parse: 50ms
 - Group: 20ms
 - Execute: 2s (parallel)
@@ -393,6 +404,7 @@ POST /api/bulk/retry
 ```
 
 **Processing:**
+
 - Parse: 100ms
 - Resolve overrides: 50ms
 - Apply media edits: 1s (parallel, cached)
@@ -401,6 +413,7 @@ POST /api/bulk/retry
 - **Total: ~5.3s** ⚡
 
 **Breakdown:**
+
 1. Parse request: 100ms
 2. Resolve 5 account configs: 50ms
 3. Apply 4 media edits (parallel): 1s
@@ -418,6 +431,7 @@ POST /api/bulk/retry
 ## Stress Test Results
 
 ### Test Setup
+
 - 100 concurrent requests
 - 10 platforms per request
 - 5 media items per platform
@@ -425,26 +439,27 @@ POST /api/bulk/retry
 
 ### Results
 
-| Metric | Value | Status |
-|--------|-------|--------|
-| Avg response time | 6.2s | ✅ Good |
-| P95 response time | 12s | ✅ Acceptable |
-| P99 response time | 18s | ⚠️ Edge cases |
-| Success rate | 98.5% | ✅ Excellent |
-| Memory peak | 2.5 GB | ✅ Stable |
-| CPU avg | 65% | ✅ Acceptable |
+| Metric            | Value  | Status          |
+| ----------------- | ------ | --------------- |
+| Avg response time | 6.2s   | ✅ Good         |
+| P95 response time | 12s    | ✅ Acceptable   |
+| P99 response time | 18s    | ⚠️ Edge cases |
+| Success rate      | 98.5%  | ✅ Excellent    |
+| Memory peak       | 2.5 GB | ✅ Stable       |
+| CPU avg           | 65%    | ✅ Acceptable   |
 
 ### Bottlenecks Identified
 
 1. **Media edit processing** (CPU-bound)
+
    - Solution: Cache edited media ✅
    - Improvement: 60% faster
-
 2. **Platform API rate limits**
+
    - Solution: Adaptive throttling ✅
    - Improvement: No rate limit errors
-
 3. **Database writes for drafts**
+
    - Solution: Batch writes ✅
    - Improvement: 40% faster
 
@@ -455,27 +470,28 @@ POST /api/bulk/retry
 ### For Best Performance
 
 1. **Upload media trước**
+
    ```javascript
    // ✅ Good
    const url = await uploadMedia(file);
    const post = { media: [{ url, type: 'image' }] };
-   
+
    // ❌ Avoid
    const post = { media: [{ file }] }; // Upload inline
    ```
-
 2. **Cache edit results**
+
    ```javascript
    // Nếu nhiều platforms dùng cùng edit
    const editData = { crop: {...}, filters: {...} };
    // Cache tự động reuse ✅
    ```
-
 3. **Group similar platforms**
+
    ```javascript
    // ✅ Good: 1 item, nhiều platforms
    { platforms: ['fb_1', 'fb_2', 'ig_1'] }
-   
+
    // ❌ Avoid: Nhiều items giống nhau
    [
      { platforms: ['fb_1'] },
@@ -483,12 +499,12 @@ POST /api/bulk/retry
      { platforms: ['ig_1'] }
    ]
    ```
-
 4. **Use immediate publish khi có thể**
+
    ```javascript
    // ✅ Fast: No DB write
    { isDraft: false, scheduleAt: null }
-   
+
    // ⏱️ Slower: DB write required
    { isDraft: true }
    ```
@@ -499,13 +515,13 @@ POST /api/bulk/retry
 
 ### ✅ **HOÀN TOÀN HỖ TRỢ** Tình Huống Của Bạn
 
-| Requirement | Support | Performance |
-|-------------|---------|-------------|
-| Media khác nhau/platform | ✅ Yes | Excellent |
-| Edit data khác nhau | ✅ Yes | Good (cached) |
-| Schedule khác nhau | ✅ Yes | Instant |
-| Mixed modes (publish/draft/schedule) | ✅ Yes | Optimized |
-| 5 accounts, 7 media items | ✅ Yes | **~5s total** ⚡ |
+| Requirement                          | Support | Performance            |
+| ------------------------------------ | ------- | ---------------------- |
+| Media khác nhau/platform            | ✅ Yes  | Excellent              |
+| Edit data khác nhau                 | ✅ Yes  | Good (cached)          |
+| Schedule khác nhau                  | ✅ Yes  | Instant                |
+| Mixed modes (publish/draft/schedule) | ✅ Yes  | Optimized              |
+| 5 accounts, 7 media items            | ✅ Yes  | **~5s total** ⚡ |
 
 ### Key Strengths
 

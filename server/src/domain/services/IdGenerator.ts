@@ -1,4 +1,7 @@
-import { nanoid } from 'nanoid';
+import { randomBytes } from 'crypto';
+
+const nanoid = (size: number = 21): string =>
+  randomBytes(size).toString('base64url').slice(0, size);
 
 class IdGenerator {
   public static generatePostId = (): string => `post_${nanoid(21)}`;
